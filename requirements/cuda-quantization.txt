@@ -1,0 +1,2 @@
+# Optional CUDA-only additions for the selected model environment.
+bitsandbytes==0.49.2

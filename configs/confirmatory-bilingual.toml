@@ -1,0 +1,16 @@
+schema_version = 1
+mode = "confirmatory"
+dataset_mode = "image_disjoint"
+manifest = "../data/prepared/candidate_image_disjoint.jsonl"
+split = "test"
+models = ["qwen", "gemma", "internvl"]
+conditions = ["english_image", "hausa_image"]
+seed = 42
+batch_size = 1
+device = "cuda"
+dtype = "auto"
+
+[generation]
+max_new_tokens = 48
+do_sample = false
+thinking = false

@@ -1,0 +1,17 @@
+schema_version = 1
+mode = "development"
+dataset_mode = "image_disjoint"
+manifest = "../data/prepared/candidate_image_disjoint.jsonl"
+split = "validation"
+models = ["qwen", "gemma", "internvl"]
+conditions = ["english_image", "hausa_image", "hausa_text_only", "hausa_mismatched_image"]
+seed = 42
+limit = 8
+batch_size = 1
+device = "auto"
+dtype = "auto"
+
+[generation]
+max_new_tokens = 48
+do_sample = false
+thinking = false

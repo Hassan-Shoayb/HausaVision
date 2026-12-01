@@ -1,0 +1,69 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\title{Beyond English: Evaluating Linguistic Robustness and Cross-Lingual Performance of Multimodal Large Language Models for Hausa Visual Question Answering}
+\author{Anonymous submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We describe a protocol for measuring bilingual visual question answering on HaVQA and robustness to human-validated Hausa question variants. The design pairs answers on the same underlying question and image and uses image groups as the resampling unit. Empirical findings and validated annotation coverage are pending.
+\end{abstract}
+
+\section{Introduction}
+Multimodal visual question answering requires an image-conditioned response to a natural-language question. HausaVision studies paired Hausa and English performance and the sensitivity of Hausa answers to validated orthographic and paraphrasing interventions.
+
+\section{Related Work}
+HaVQA provides parallel English--Hausa visual question-answer records \citep{parida-etal-2023-havqa}. Prior work evaluates fixed-vocabulary Hausa VQA with text and image augmentation \citep{mijiyawa-sadat-2025} and evaluates African multilingual cultural QA and Hausa document VQA \citep{tonja-etal-2026-afrimcqa,olufemi-etal-2025-challenging}. The proposed resource focuses on paired, human-validated question variants.
+
+\section{Research Questions}
+RQ1 estimates the English--Hausa operational answer-match difference on parallel items. RQ2 estimates the operational match change on validated orthographic variants. RQ3 estimates bilingual-human-judged semantic non-equivalence of original and paraphrased Hausa answers. The native text-only and mismatched-image controls examine sensitivity to visual inputs.
+
+\section{Dataset}
+The pinned HaVQA release contains 6,020 parallel QA rows. Exact-image overlap occurs between publisher validation and test and between train and validation. The candidate manifest preserves valid publisher test records and excludes shared images from development, subject to declared prior exposure and the project's approved identity policy. Candidate variants require independent human reviews and versioned adjudication.
+
+\section{Methodology}
+We request concise answers using model-native inputs and freeze task instructions, item identities, visual processing, and generation policies before confirmatory inference. Paired experimental prompts differ according to the planned condition. Mismatched images use a seeded, within-split reassignment of distinct image groups.
+
+\section{Experimental Setup}
+The implementation pins Qwen3.5-4B, Gemma 4 E4B, and InternVL3.5-4B Instruct. The executed revisions, split hashes, reasoning settings, software environment, precision, token budgets, and execution hardware will be reported from the run manifests.
+
+\section{Evaluation}
+We report strict and normalized single-reference exact match, token F1, character similarity, and separately collected human correctness and language judgments. Report coverage of successful inference and missingness bounds alongside paired, base-question-weighted estimates and image-clustered intervals. Any confirmatory testing family will follow the approved analysis plan.
+
+\section{Results}
+\IfFileExists{build/condition_scores.tex}{%
+  \begin{table*}[t]\centering
+  \resizebox{\textwidth}{!}{\input{build/condition_scores.tex}}
+  \caption{Per-condition scores from the selected run artifacts.}\end{table*}}%
+  {Results are pending execution and validation of the preregistered experiments.}
+\IfFileExists{build/paired_analysis.tex}{%
+  \begin{table*}[t]\centering
+  \resizebox{\textwidth}{!}{\input{build/paired_analysis.tex}}
+  \caption{Paired effect estimates and uncertainty, when available.}\end{table*}}{}
+
+\section{Discussion}
+Interpretation is pending the analysis. The bilingual baseline combines changes to question language, requested answer language, and reference language.
+
+\section{Error Analysis}
+Automatic flags identify review candidates. Human annotators judge candidate visual, linguistic, or reference errors and may mark the cause as uncertain. Error rates and annotation agreement are pending.
+
+\section{Limitations}
+The benchmark uses translated questions from an English-source dataset, single reference answers, and a fixed model set. Public benchmark and image exposure during pretraining is unresolved. Exact image grouping leaves near duplicates to separate review.
+
+\section{Ethical Considerations}
+Document reviewer recruitment, consent, work conditions, and language-variety coverage. Clarify licenses for dataset annotations, images, and derivatives before redistribution. The release omits secret credentials and checkpoints.
+
+\section{Conclusion}
+Conclusions are pending the approved experiments and human validation.
+
+\bibliographystyle{acl_natbib}
+\bibliography{references}
+\end{document}

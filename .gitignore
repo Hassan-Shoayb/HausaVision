@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.venv*/
+.env
+.env.*
+data/
+runs/
+artifacts/
+*.parquet
+*.safetensors
+paper/build/
+paper/acl.sty
+paper/acl_natbib.bst
