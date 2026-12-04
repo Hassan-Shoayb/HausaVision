@@ -1,0 +1,1999 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-04",
+  "timezone": "Africa/Lagos",
+  "repository": {
+    "root": ".",
+    "head": "0f827e182da87bd2ba46c3ed04ffbaf34422f3d5",
+    "evidence_scope": [
+      "repository including ignored data and artifacts",
+      "project-named temp paths",
+      "common local model cache"
+    ],
+    "external_archive_provided": false,
+    "path_base": "Paths are relative to the repository root."
+  },
+  "verdict": {
+    "code": "C",
+    "label": "Research infrastructure complete but scientific experiments remain incomplete",
+    "ready_for_complete_manuscript": false,
+    "ready_for_submission": false,
+    "completed_production_model_runs_observed": 0,
+    "genuine_prediction_records_observed": 0
+  },
+  "datasets": {
+    "hub_dataset": "HausaNLP/HausaVQA",
+    "configuration": "default",
+    "revision": "6aafa4bc724afbc7a804f5ed50fed370b074ee79",
+    "raw_shards": [
+      {
+        "file": "test-00000-of-00001.parquet",
+        "publisher_url": "https://huggingface.co/datasets/HausaNLP/HausaVQA/resolve/6aafa4bc724afbc7a804f5ed50fed370b074ee79/data/test-00000-of-00001.parquet",
+        "publisher_sha256": "35060e082b0a140f215e32f9da53b71f371ac30d4fa4503d9cdd624155dbc35f",
+        "local_copies": [
+          {
+            "path": "data/shards/test-00000-of-00001.parquet",
+            "exists": true,
+            "sha256": "35060e082b0a140f215e32f9da53b71f371ac30d4fa4503d9cdd624155dbc35f",
+            "bytes": 56798678
+          },
+          {
+            "path": "data/havqa-shards/test-00000-of-00001.parquet",
+            "exists": true,
+            "sha256": "35060e082b0a140f215e32f9da53b71f371ac30d4fa4503d9cdd624155dbc35f",
+            "bytes": 56798678
+          }
+        ]
+      },
+      {
+        "file": "train-00000-of-00002.parquet",
+        "publisher_url": "https://huggingface.co/datasets/HausaNLP/HausaVQA/resolve/6aafa4bc724afbc7a804f5ed50fed370b074ee79/data/train-00000-of-00002.parquet",
+        "publisher_sha256": "7028cda3e9008450fd29b652ad7e7b7dc83616179716678465296e4955007ccd",
+        "local_copies": [
+          {
+            "path": "data/shards/train-00000-of-00002.parquet",
+            "exists": true,
+            "sha256": "7028cda3e9008450fd29b652ad7e7b7dc83616179716678465296e4955007ccd",
+            "bytes": 214837461
+          },
+          {
+            "path": "data/havqa-shards/train-00000-of-00002.parquet",
+            "exists": true,
+            "sha256": "7028cda3e9008450fd29b652ad7e7b7dc83616179716678465296e4955007ccd",
+            "bytes": 214837461
+          }
+        ]
+      },
+      {
+        "file": "train-00001-of-00002.parquet",
+        "publisher_url": "https://huggingface.co/datasets/HausaNLP/HausaVQA/resolve/6aafa4bc724afbc7a804f5ed50fed370b074ee79/data/train-00001-of-00002.parquet",
+        "publisher_sha256": "b05111e002eb7952ea80a9898e432b29034e3bb9971deefce0edd557a1ea770a",
+        "local_copies": [
+          {
+            "path": "data/shards/train-00001-of-00002.parquet",
+            "exists": true,
+            "sha256": "b05111e002eb7952ea80a9898e432b29034e3bb9971deefce0edd557a1ea770a",
+            "bytes": 225916876
+          },
+          {
+            "path": "data/havqa-shards/train-00001-of-00002.parquet",
+            "exists": true,
+            "sha256": "b05111e002eb7952ea80a9898e432b29034e3bb9971deefce0edd557a1ea770a",
+            "bytes": 225916876
+          }
+        ]
+      },
+      {
+        "file": "validation-00000-of-00001.parquet",
+        "publisher_url": "https://huggingface.co/datasets/HausaNLP/HausaVQA/resolve/6aafa4bc724afbc7a804f5ed50fed370b074ee79/data/validation-00000-of-00001.parquet",
+        "publisher_sha256": "5053feb4fa342d78174c36931d3c50867082956164843f3509f1063d7465603c",
+        "local_copies": [
+          {
+            "path": "data/shards/validation-00000-of-00001.parquet",
+            "exists": true,
+            "sha256": "5053feb4fa342d78174c36931d3c50867082956164843f3509f1063d7465603c",
+            "bytes": 64464935
+          },
+          {
+            "path": "data/havqa-shards/validation-00000-of-00001.parquet",
+            "exists": true,
+            "sha256": "5053feb4fa342d78174c36931d3c50867082956164843f3509f1063d7465603c",
+            "bytes": 64464935
+          }
+        ]
+      }
+    ],
+    "upstream_unconfigured_legacy_files": [
+      "dev-00000-of-00001.parquet",
+      "hausa_vqa-test.arrow",
+      "hausa_vqa-train.arrow",
+      "hausa_vqa-validation.arrow"
+    ],
+    "source_split_rows": {
+      "test": 602,
+      "train": 4816,
+      "validation": 602
+    },
+    "source_issues_by_split": {
+      "test": {},
+      "train": {
+        "missing_image_bytes": 4
+      },
+      "validation": {}
+    },
+    "identity_counts": {
+      "image_bilingual_qa": {
+        "unique_all": 6010,
+        "unique_per_split": {
+          "test": 602,
+          "train": 4807,
+          "validation": 602
+        },
+        "repeated_keys_all": 6,
+        "overlap": {
+          "train/test": {
+            "shared_keys": 0,
+            "test_rows": 0,
+            "train_rows": 0
+          },
+          "train/validation": {
+            "shared_keys": 0,
+            "train_rows": 0,
+            "validation_rows": 0
+          },
+          "validation/test": {
+            "shared_keys": 1,
+            "test_rows": 1,
+            "validation_rows": 1
+          }
+        },
+        "shared_with_other_splits": {
+          "test": {
+            "rows": 1,
+            "shared_keys": 1
+          },
+          "train": {
+            "rows": 0,
+            "shared_keys": 0
+          },
+          "validation": {
+            "rows": 1,
+            "shared_keys": 1
+          }
+        }
+      },
+      "image_bytes": {
+        "unique_all": 1554,
+        "unique_per_split": {
+          "test": 253,
+          "train": 1171,
+          "validation": 205
+        },
+        "repeated_keys_all": 1474,
+        "overlap": {
+          "train/test": {
+            "shared_keys": 0,
+            "test_rows": 0,
+            "train_rows": 0
+          },
+          "train/validation": {
+            "shared_keys": 12,
+            "train_rows": 33,
+            "validation_rows": 14
+          },
+          "validation/test": {
+            "shared_keys": 63,
+            "test_rows": 82,
+            "validation_rows": 165
+          }
+        },
+        "shared_with_other_splits": {
+          "test": {
+            "rows": 82,
+            "shared_keys": 63
+          },
+          "train": {
+            "rows": 33,
+            "shared_keys": 12
+          },
+          "validation": {
+            "rows": 179,
+            "shared_keys": 75
+          }
+        }
+      },
+      "image_path": {
+        "unique_all": 1555,
+        "unique_per_split": {
+          "test": 253,
+          "train": 1172,
+          "validation": 205
+        },
+        "repeated_keys_all": 1475,
+        "overlap": {
+          "train/test": {
+            "shared_keys": 0,
+            "test_rows": 0,
+            "train_rows": 0
+          },
+          "train/validation": {
+            "shared_keys": 12,
+            "train_rows": 33,
+            "validation_rows": 14
+          },
+          "validation/test": {
+            "shared_keys": 63,
+            "test_rows": 82,
+            "validation_rows": 165
+          }
+        },
+        "shared_with_other_splits": {
+          "test": {
+            "rows": 82,
+            "shared_keys": 63
+          },
+          "train": {
+            "rows": 33,
+            "shared_keys": 12
+          },
+          "validation": {
+            "rows": 179,
+            "shared_keys": 75
+          }
+        }
+      },
+      "image_rgb": {
+        "unique_all": 1554,
+        "unique_per_split": {
+          "test": 253,
+          "train": 1171,
+          "validation": 205
+        },
+        "repeated_keys_all": 1474,
+        "overlap": {
+          "train/test": {
+            "shared_keys": 0,
+            "test_rows": 0,
+            "train_rows": 0
+          },
+          "train/validation": {
+            "shared_keys": 12,
+            "train_rows": 33,
+            "validation_rows": 14
+          },
+          "validation/test": {
+            "shared_keys": 63,
+            "test_rows": 82,
+            "validation_rows": 165
+          }
+        },
+        "shared_with_other_splits": {
+          "test": {
+            "rows": 82,
+            "shared_keys": 63
+          },
+          "train": {
+            "rows": 33,
+            "shared_keys": 12
+          },
+          "validation": {
+            "rows": 179,
+            "shared_keys": 75
+          }
+        }
+      },
+      "qa_en": {
+        "unique_all": 5312,
+        "unique_per_split": {
+          "test": 568,
+          "train": 4336,
+          "validation": 564
+        },
+        "repeated_keys_all": 275,
+        "overlap": {
+          "train/test": {
+            "shared_keys": 79,
+            "test_rows": 112,
+            "train_rows": 317
+          },
+          "train/validation": {
+            "shared_keys": 70,
+            "train_rows": 314,
+            "validation_rows": 102
+          },
+          "validation/test": {
+            "shared_keys": 29,
+            "test_rows": 53,
+            "validation_rows": 56
+          }
+        },
+        "shared_with_other_splits": {
+          "test": {
+            "rows": 119,
+            "shared_keys": 86
+          },
+          "train": {
+            "rows": 420,
+            "shared_keys": 127
+          },
+          "validation": {
+            "rows": 109,
+            "shared_keys": 77
+          }
+        }
+      },
+      "qa_ha": {
+        "unique_all": 5626,
+        "unique_per_split": {
+          "test": 563,
+          "train": 4556,
+          "validation": 572
+        },
+        "repeated_keys_all": 158,
+        "overlap": {
+          "train/test": {
+            "shared_keys": 27,
+            "test_rows": 59,
+            "train_rows": 119
+          },
+          "train/validation": {
+            "shared_keys": 28,
+            "train_rows": 126,
+            "validation_rows": 54
+          },
+          "validation/test": {
+            "shared_keys": 21,
+            "test_rows": 46,
+            "validation_rows": 45
+          }
+        },
+        "shared_with_other_splits": {
+          "test": {
+            "rows": 71,
+            "shared_keys": 37
+          },
+          "train": {
+            "rows": 147,
+            "shared_keys": 44
+          },
+          "validation": {
+            "rows": 65,
+            "shared_keys": 38
+          }
+        }
+      },
+      "qa_id": {
+        "unique_all": 6020,
+        "unique_per_split": {
+          "test": 602,
+          "train": 4816,
+          "validation": 602
+        },
+        "repeated_keys_all": 0,
+        "overlap": {
+          "train/test": {
+            "shared_keys": 0,
+            "test_rows": 0,
+            "train_rows": 0
+          },
+          "train/validation": {
+            "shared_keys": 0,
+            "train_rows": 0,
+            "validation_rows": 0
+          },
+          "validation/test": {
+            "shared_keys": 0,
+            "test_rows": 0,
+            "validation_rows": 0
+          }
+        },
+        "shared_with_other_splits": {
+          "test": {
+            "rows": 0,
+            "shared_keys": 0
+          },
+          "train": {
+            "rows": 0,
+            "shared_keys": 0
+          },
+          "validation": {
+            "rows": 0,
+            "shared_keys": 0
+          }
+        }
+      }
+    },
+    "prepared": {
+      "prepared": {
+        "files": [
+          {
+            "path": "data/prepared/provenance.json",
+            "exists": true,
+            "sha256": "c3c46cba4fc316b15ac9df6d4e2835483bc4ad63f030436c610275e05a01b2d4",
+            "bytes": 2205
+          },
+          {
+            "path": "data/prepared/candidate_image_disjoint.jsonl",
+            "exists": true,
+            "sha256": "97def4426f9f112c45a86be745bfd109cc04a1d125f8ec585875cdda6c860dfb",
+            "bytes": 4145481
+          },
+          {
+            "path": "data/prepared/official.jsonl",
+            "exists": true,
+            "sha256": "7fd12ea47a99589d8453490459a1a3a52c18444bf3633671ade1072897d2f3a7",
+            "bytes": 4287736
+          },
+          {
+            "path": "data/prepared/excluded.jsonl",
+            "exists": true,
+            "sha256": "a5cf8c236e54b3a7d21a4376f52b53754e674f79e1d6b87305b5e5267a7ce3b9",
+            "bytes": 65492
+          }
+        ],
+        "rows": {
+          "candidate": {
+            "test": 602,
+            "train": 4779,
+            "validation": 437
+          },
+          "official": {
+            "test": 602,
+            "train": 4812,
+            "validation": 602
+          }
+        },
+        "distinct_images": {
+          "candidate": {
+            "train": 1159,
+            "validation": 142,
+            "test": 253
+          },
+          "official": {
+            "train": 1171,
+            "validation": 205,
+            "test": 253
+          }
+        },
+        "candidate_max_qa_per_image": {
+          "train": 5,
+          "validation": 5,
+          "test": 5
+        },
+        "prior_development_exposure_declared": [],
+        "excluded": [
+          {
+            "source_split": "train",
+            "reason": "image_present_in_higher_priority_split",
+            "rows": 33
+          },
+          {
+            "source_split": "train",
+            "reason": "missing_image_bytes",
+            "rows": 4
+          },
+          {
+            "source_split": "validation",
+            "reason": "image_present_in_higher_priority_split",
+            "rows": 165
+          }
+        ]
+      },
+      "prepared-v1": {
+        "files": [
+          {
+            "path": "data/prepared-v1/provenance.json",
+            "exists": true,
+            "sha256": "c3c46cba4fc316b15ac9df6d4e2835483bc4ad63f030436c610275e05a01b2d4",
+            "bytes": 2205
+          },
+          {
+            "path": "data/prepared-v1/candidate_image_disjoint.jsonl",
+            "exists": true,
+            "sha256": "97def4426f9f112c45a86be745bfd109cc04a1d125f8ec585875cdda6c860dfb",
+            "bytes": 4145481
+          },
+          {
+            "path": "data/prepared-v1/official.jsonl",
+            "exists": true,
+            "sha256": "7fd12ea47a99589d8453490459a1a3a52c18444bf3633671ade1072897d2f3a7",
+            "bytes": 4287736
+          },
+          {
+            "path": "data/prepared-v1/excluded.jsonl",
+            "exists": true,
+            "sha256": "a5cf8c236e54b3a7d21a4376f52b53754e674f79e1d6b87305b5e5267a7ce3b9",
+            "bytes": 65492
+          }
+        ],
+        "rows": {
+          "candidate": {
+            "test": 602,
+            "train": 4779,
+            "validation": 437
+          },
+          "official": {
+            "test": 602,
+            "train": 4812,
+            "validation": 602
+          }
+        },
+        "distinct_images": {
+          "candidate": {
+            "train": 1159,
+            "validation": 142,
+            "test": 253
+          },
+          "official": {
+            "train": 1171,
+            "validation": 205,
+            "test": 253
+          }
+        },
+        "candidate_max_qa_per_image": {
+          "train": 5,
+          "validation": 5,
+          "test": 5
+        },
+        "prior_development_exposure_declared": [],
+        "excluded": [
+          {
+            "source_split": "train",
+            "reason": "image_present_in_higher_priority_split",
+            "rows": 33
+          },
+          {
+            "source_split": "train",
+            "reason": "missing_image_bytes",
+            "rows": 4
+          },
+          {
+            "source_split": "validation",
+            "reason": "image_present_in_higher_priority_split",
+            "rows": 165
+          }
+        ]
+      }
+    },
+    "candidate_holdout_qa": 602,
+    "candidate_holdout_exact_images": 253,
+    "approved_final_holdout_qa": null,
+    "freeze_approval_files_observed": [],
+    "pretraining_overlap_status": "unknown",
+    "test_overlap_certified_scope": "exact encoded and decoded images; no signed exposure audit"
+  },
+  "models": {
+    "qwen": {
+      "checkpoint": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "full_weight_download_status": "not_evidenced",
+      "full_load_status": "not_evidenced",
+      "full_image_question_inference_status": "not_evidenced",
+      "run_ids": [],
+      "prediction_paths": [],
+      "genuine_predictions": 0,
+      "successful_predictions_observed": 0,
+      "failed_predictions_observed": 0,
+      "production_hardware": null,
+      "production_dtype": null,
+      "production_quantization": null,
+      "scope_note": "saved development plan only",
+      "evidence_paths": [
+        "notebooks/04_qwen_inference.ipynb",
+        "src/hausavision/models/__init__.py",
+        "artifacts/verification/implementation.txt"
+      ]
+    },
+    "gemma": {
+      "checkpoint": "google/gemma-4-E4B-it",
+      "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+      "full_weight_download_status": "not_evidenced",
+      "full_load_status": "not_evidenced",
+      "full_image_question_inference_status": "not_evidenced",
+      "run_ids": [],
+      "prediction_paths": [],
+      "genuine_predictions": 0,
+      "successful_predictions_observed": 0,
+      "failed_predictions_observed": 0,
+      "production_hardware": null,
+      "production_dtype": null,
+      "production_quantization": null,
+      "scope_note": "no saved notebook execution",
+      "evidence_paths": [
+        "notebooks/05_gemma_inference.ipynb",
+        "src/hausavision/models/__init__.py",
+        "artifacts/verification/implementation.txt"
+      ]
+    },
+    "internvl": {
+      "checkpoint": "OpenGVLab/InternVL3_5-4B-Instruct",
+      "revision": "a3fd3158be4027880d91ccee80ea8089559e0896",
+      "full_weight_download_status": "not_evidenced",
+      "full_load_status": "not_evidenced",
+      "full_image_question_inference_status": "not_evidenced",
+      "run_ids": [],
+      "prediction_paths": [],
+      "genuine_predictions": 0,
+      "successful_predictions_observed": 0,
+      "failed_predictions_observed": 0,
+      "production_hardware": null,
+      "production_dtype": null,
+      "production_quantization": null,
+      "scope_note": "prior tiny random-weight CPU/MPS software check only",
+      "evidence_paths": [
+        "notebooks/06_internvl_inference.ipynb",
+        "src/hausavision/models/__init__.py",
+        "artifacts/verification/implementation.txt"
+      ]
+    }
+  },
+  "core_model_settings_planned": {
+    "max_new_tokens": 48,
+    "seed": 42,
+    "batch_size": 1,
+    "do_sample": false,
+    "thinking": false,
+    "confirmatory_device": "cuda",
+    "dtype": "auto",
+    "quantization": null,
+    "prompt_version": "concise-v1",
+    "evidence_paths": [
+      "configs/confirmatory-bilingual.toml",
+      "configs/confirmatory.toml",
+      "src/hausavision/experiment.py"
+    ]
+  },
+  "experiment_completion_matrix": [
+    {
+      "model_key": "qwen",
+      "experiment_id": "E01",
+      "scope": "core",
+      "condition": "English → English, original image",
+      "runner_condition": "english_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory-bilingual.toml"
+      ],
+      "verification_status": "Candidate, unfrozen"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E02",
+      "scope": "core",
+      "condition": "Hausa → Hausa, original image",
+      "runner_condition": "hausa_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory-bilingual.toml"
+      ],
+      "verification_status": "Candidate, unfrozen"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E05",
+      "scope": "core",
+      "condition": "Hausa orthography / hooked-letter variants",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory.toml"
+      ],
+      "verification_status": "Ledger absent"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E06",
+      "scope": "core",
+      "condition": "Hausa paraphrases",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory.toml"
+      ],
+      "verification_status": "Ledger absent"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E03",
+      "scope": "optional",
+      "condition": "Hausa → English, original image",
+      "runner_condition": "hausa_question_english_answer",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, cohort unset"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E04",
+      "scope": "optional",
+      "condition": "English → Hausa, original image",
+      "runner_condition": "english_question_hausa_answer",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, cohort unset"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E07",
+      "scope": "optional",
+      "condition": "Code-switching → Hausa",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, approved variants absent"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E08",
+      "scope": "optional",
+      "condition": "Machine-translated Hausa → English answer",
+      "runner_condition": "translation_pivot",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, no pivot artifact"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E10-T",
+      "scope": "optional",
+      "condition": "Hausa → Hausa, native text-only",
+      "runner_condition": "hausa_text_only",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "No final control cohort"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "E10-M",
+      "scope": "optional",
+      "condition": "Hausa → Hausa, shuffled/mismatched image",
+      "runner_condition": "hausa_mismatched_image",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "No final control cohort"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "EXT-B",
+      "scope": "optional",
+      "condition": "Blank-image control",
+      "runner_condition": null,
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "src/hausavision/config.py"
+      ],
+      "verification_status": "No implemented condition"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "EXT-F",
+      "scope": "optional",
+      "condition": "Few-shot control",
+      "runner_condition": null,
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "src/hausavision/config.py"
+      ],
+      "verification_status": "No implemented condition"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "DEV-E01",
+      "scope": "development",
+      "condition": "English → English, original image",
+      "runner_condition": "english_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "DEV-E02",
+      "scope": "development",
+      "condition": "Hausa → Hausa, original image",
+      "runner_condition": "hausa_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "DEV-E10-T",
+      "scope": "development",
+      "condition": "Hausa → Hausa, native text-only",
+      "runner_condition": "hausa_text_only",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "DEV-E10-M",
+      "scope": "development",
+      "condition": "Hausa → Hausa, mismatched image",
+      "runner_condition": "hausa_mismatched_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "OFF-E01",
+      "scope": "official_exploratory",
+      "condition": "Official test English → English",
+      "runner_condition": "english_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/official-exploratory.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "qwen",
+      "experiment_id": "OFF-E02",
+      "scope": "official_exploratory",
+      "condition": "Official test Hausa → Hausa",
+      "runner_condition": "hausa_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/official-exploratory.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E01",
+      "scope": "core",
+      "condition": "English → English, original image",
+      "runner_condition": "english_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory-bilingual.toml"
+      ],
+      "verification_status": "Candidate, unfrozen"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E02",
+      "scope": "core",
+      "condition": "Hausa → Hausa, original image",
+      "runner_condition": "hausa_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory-bilingual.toml"
+      ],
+      "verification_status": "Candidate, unfrozen"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E05",
+      "scope": "core",
+      "condition": "Hausa orthography / hooked-letter variants",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory.toml"
+      ],
+      "verification_status": "Ledger absent"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E06",
+      "scope": "core",
+      "condition": "Hausa paraphrases",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory.toml"
+      ],
+      "verification_status": "Ledger absent"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E03",
+      "scope": "optional",
+      "condition": "Hausa → English, original image",
+      "runner_condition": "hausa_question_english_answer",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, cohort unset"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E04",
+      "scope": "optional",
+      "condition": "English → Hausa, original image",
+      "runner_condition": "english_question_hausa_answer",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, cohort unset"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E07",
+      "scope": "optional",
+      "condition": "Code-switching → Hausa",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, approved variants absent"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E08",
+      "scope": "optional",
+      "condition": "Machine-translated Hausa → English answer",
+      "runner_condition": "translation_pivot",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, no pivot artifact"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E10-T",
+      "scope": "optional",
+      "condition": "Hausa → Hausa, native text-only",
+      "runner_condition": "hausa_text_only",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "No final control cohort"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "E10-M",
+      "scope": "optional",
+      "condition": "Hausa → Hausa, shuffled/mismatched image",
+      "runner_condition": "hausa_mismatched_image",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "No final control cohort"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "EXT-B",
+      "scope": "optional",
+      "condition": "Blank-image control",
+      "runner_condition": null,
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "src/hausavision/config.py"
+      ],
+      "verification_status": "No implemented condition"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "EXT-F",
+      "scope": "optional",
+      "condition": "Few-shot control",
+      "runner_condition": null,
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "src/hausavision/config.py"
+      ],
+      "verification_status": "No implemented condition"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "DEV-E01",
+      "scope": "development",
+      "condition": "English → English, original image",
+      "runner_condition": "english_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "DEV-E02",
+      "scope": "development",
+      "condition": "Hausa → Hausa, original image",
+      "runner_condition": "hausa_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "DEV-E10-T",
+      "scope": "development",
+      "condition": "Hausa → Hausa, native text-only",
+      "runner_condition": "hausa_text_only",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "DEV-E10-M",
+      "scope": "development",
+      "condition": "Hausa → Hausa, mismatched image",
+      "runner_condition": "hausa_mismatched_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "OFF-E01",
+      "scope": "official_exploratory",
+      "condition": "Official test English → English",
+      "runner_condition": "english_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/official-exploratory.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "gemma",
+      "experiment_id": "OFF-E02",
+      "scope": "official_exploratory",
+      "condition": "Official test Hausa → Hausa",
+      "runner_condition": "hausa_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/official-exploratory.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E01",
+      "scope": "core",
+      "condition": "English → English, original image",
+      "runner_condition": "english_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory-bilingual.toml"
+      ],
+      "verification_status": "Candidate, unfrozen"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E02",
+      "scope": "core",
+      "condition": "Hausa → Hausa, original image",
+      "runner_condition": "hausa_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory-bilingual.toml"
+      ],
+      "verification_status": "Candidate, unfrozen"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E05",
+      "scope": "core",
+      "condition": "Hausa orthography / hooked-letter variants",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory.toml"
+      ],
+      "verification_status": "Ledger absent"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E06",
+      "scope": "core",
+      "condition": "Hausa paraphrases",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/confirmatory.toml"
+      ],
+      "verification_status": "Ledger absent"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E03",
+      "scope": "optional",
+      "condition": "Hausa → English, original image",
+      "runner_condition": "hausa_question_english_answer",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, cohort unset"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E04",
+      "scope": "optional",
+      "condition": "English → Hausa, original image",
+      "runner_condition": "english_question_hausa_answer",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, cohort unset"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E07",
+      "scope": "optional",
+      "condition": "Code-switching → Hausa",
+      "runner_condition": "hausa_variant",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, approved variants absent"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E08",
+      "scope": "optional",
+      "condition": "Machine-translated Hausa → English answer",
+      "runner_condition": "translation_pivot",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "Configurable, no pivot artifact"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E10-T",
+      "scope": "optional",
+      "condition": "Hausa → Hausa, native text-only",
+      "runner_condition": "hausa_text_only",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "No final control cohort"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "E10-M",
+      "scope": "optional",
+      "condition": "Hausa → Hausa, shuffled/mismatched image",
+      "runner_condition": "hausa_mismatched_image",
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "docs/research-protocol.md"
+      ],
+      "verification_status": "No final control cohort"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "EXT-B",
+      "scope": "optional",
+      "condition": "Blank-image control",
+      "runner_condition": null,
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "src/hausavision/config.py"
+      ],
+      "verification_status": "No implemented condition"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "EXT-F",
+      "scope": "optional",
+      "condition": "Few-shot control",
+      "runner_condition": null,
+      "expected_count": null,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": null,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "src/hausavision/config.py"
+      ],
+      "verification_status": "No implemented condition"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "DEV-E01",
+      "scope": "development",
+      "condition": "English → English, original image",
+      "runner_condition": "english_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "DEV-E02",
+      "scope": "development",
+      "condition": "Hausa → Hausa, original image",
+      "runner_condition": "hausa_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "DEV-E10-T",
+      "scope": "development",
+      "condition": "Hausa → Hausa, native text-only",
+      "runner_condition": "hausa_text_only",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "DEV-E10-M",
+      "scope": "development",
+      "condition": "Hausa → Hausa, mismatched image",
+      "runner_condition": "hausa_mismatched_image",
+      "expected_count": 8,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 8,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/development.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "OFF-E01",
+      "scope": "official_exploratory",
+      "condition": "Official test English → English",
+      "runner_condition": "english_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/official-exploratory.toml"
+      ],
+      "verification_status": "Planned only"
+    },
+    {
+      "model_key": "internvl",
+      "experiment_id": "OFF-E02",
+      "scope": "official_exploratory",
+      "condition": "Official test Hausa → Hausa",
+      "runner_condition": "hausa_image",
+      "expected_count": 602,
+      "actual_prediction_count": 0,
+      "successful_prediction_count": 0,
+      "failed_prediction_count": 0,
+      "missing_prediction_count": 602,
+      "prediction_files": [],
+      "run_ids": [],
+      "evidence_paths": [
+        "configs/official-exploratory.toml"
+      ],
+      "verification_status": "Planned only"
+    }
+  ],
+  "annotation": {
+    "ledger_path": {
+      "path": "data/annotations/ledger.json",
+      "exists": false,
+      "sha256": null,
+      "bytes": null
+    },
+    "version_frozen": null,
+    "original_questions_selected_observed": 0,
+    "variant_records_observed": 0,
+    "accepted_variants_observed": 0,
+    "rejected_variants_observed": 0,
+    "review_records_observed": 0,
+    "adjudications_observed": 0,
+    "variant_counts_observed": {
+      "orthographic": 0,
+      "hooked_letter": 0,
+      "paraphrase": 0,
+      "code_switching": 0
+    },
+    "answer_ratings_observed": 0,
+    "semantic_pair_ratings_observed": 0,
+    "kappa": null,
+    "evidence_paths": [
+      "notebooks/03_benchmark_construction.ipynb",
+      "src/hausavision/annotations.py"
+    ]
+  },
+  "publication_outputs": {
+    "dataset_counts": {
+      "test": 602,
+      "train": 4779,
+      "validation": 437
+    },
+    "dataset_figure_formats": [
+      {
+        "path": "artifacts/notebook-analysis/publication/dataset_distribution.pdf",
+        "exists": true,
+        "sha256": "2b0b669dcab237d0a2457084d07a9e08b8237d87d20205c846f32e01b13fe3f4",
+        "bytes": 11542
+      },
+      {
+        "path": "artifacts/notebook-analysis/publication/dataset_distribution.svg",
+        "exists": true,
+        "sha256": "e0ed7bb566837543df3ee438fe81d9b62605e9b4995003f40681185c04f13054",
+        "bytes": 24244
+      },
+      {
+        "path": "artifacts/notebook-analysis/publication/dataset_distribution.png",
+        "exists": true,
+        "sha256": "b5530d90370d282d337024eb9ca0e2c604f21e6c9fe265b2f88ccfae428afc10",
+        "bytes": 44045
+      }
+    ],
+    "empirical_figures_found": [],
+    "exports": [
+      {
+        "path": "artifacts/notebook-analysis/publication/condition_scores.csv",
+        "exists": true,
+        "sha256": "9b8501920c157e6f4cbe5203ba720951920dcf9566384d513de1ca84e890c267",
+        "bytes": 93,
+        "data_rows": 0
+      },
+      {
+        "path": "artifacts/notebook-analysis/publication/condition_scores.tex",
+        "exists": true,
+        "sha256": "dde4f959a4d4a12860e51cb832a82a34bc3b99bbef7e99bdf8ab939f7a0236f7",
+        "bytes": 147,
+        "data_rows": 0
+      },
+      {
+        "path": "artifacts/notebook-analysis/publication/paired_analysis.csv",
+        "exists": true,
+        "sha256": "8ebb9d721ec850336efdcdd76388a0d9b355f2940b5f191e8dbcd9c716d42ef8",
+        "bytes": 76,
+        "data_rows": 0
+      },
+      {
+        "path": "artifacts/notebook-analysis/publication/paired_analysis.tex",
+        "exists": true,
+        "sha256": "b8fd2663ffaabae99632d73bcd215dd65e799e55869c53bd39834b2a214f38fb",
+        "bytes": 137,
+        "data_rows": 0
+      },
+      {
+        "path": "artifacts/notebook-analysis/publication/human_error_counts.csv",
+        "exists": true,
+        "sha256": "9207b9e46d5218f3015c7e4a28a30c0f5e28a77259ab36d842f5f4fd4019d792",
+        "bytes": 35,
+        "data_rows": 0
+      },
+      {
+        "path": "artifacts/notebook-analysis/publication/dataset_counts.csv",
+        "exists": true,
+        "sha256": "4dd57cf2af15c3b32e578da88f9dc5381a1311290a1a404161a019d371912363",
+        "bytes": 51,
+        "data_rows": 3
+      }
+    ],
+    "byte_identical_cpu_reexports": [
+      "condition_scores.csv",
+      "condition_scores.tex",
+      "paired_analysis.csv",
+      "paired_analysis.tex",
+      "human_error_counts.csv",
+      "dataset_counts.csv",
+      "dataset_distribution.png"
+    ]
+  },
+  "verification": {
+    "pytest": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider",
+      "exit_code": 0,
+      "passed": 24,
+      "seconds": 8.03
+    },
+    "notebooks": {
+      "command": ".venv/bin/python tools/check_notebooks.py --execute TEMP_DIR/notebooks",
+      "validated": 13,
+      "executed_cpu_paths": 13,
+      "exit_code": 0,
+      "paths": [
+        "notebooks/00_environment_setup.ipynb",
+        "notebooks/01_dataset_exploration.ipynb",
+        "notebooks/02_dataset_cleaning.ipynb",
+        "notebooks/03_benchmark_construction.ipynb",
+        "notebooks/04_qwen_inference.ipynb",
+        "notebooks/05_gemma_inference.ipynb",
+        "notebooks/06_internvl_inference.ipynb",
+        "notebooks/07_cross_lingual_evaluation.ipynb",
+        "notebooks/08_linguistic_robustness.ipynb",
+        "notebooks/09_statistical_analysis.ipynb",
+        "notebooks/10_error_analysis.ipynb",
+        "notebooks/11_publication_figures.ipynb",
+        "notebooks/12_end_to_end_pipeline.ipynb"
+      ],
+      "genuine_model_inference": false
+    },
+    "lock": {
+      "command": "uv lock --check",
+      "exit_code": 0,
+      "resolved_packages": 56
+    },
+    "plans": [
+      {
+        "config": "configs/development.toml",
+        "exit_code": 0,
+        "counts_per_model": {
+          "english_image": 8,
+          "hausa_image": 8,
+          "hausa_text_only": 8,
+          "hausa_mismatched_image": 8
+        },
+        "error": null
+      },
+      {
+        "config": "configs/official-exploratory.toml",
+        "exit_code": 0,
+        "counts_per_model": {
+          "english_image": 602,
+          "hausa_image": 602
+        },
+        "error": null
+      },
+      {
+        "config": "configs/confirmatory-bilingual.toml",
+        "exit_code": 0,
+        "counts_per_model": {
+          "english_image": 602,
+          "hausa_image": 602
+        },
+        "error": null
+      },
+      {
+        "config": "configs/confirmatory.toml",
+        "exit_code": 2,
+        "counts_per_model": null,
+        "error": "Missing data/annotations/ledger.json"
+      }
+    ],
+    "scientific_metric_recalculation": "not_possible_without_genuine_predictions",
+    "gpu_runs_launched_by_audit": false
+  },
+  "findings": [
+    {
+      "id": "F01",
+      "finding": "Pinned default HaVQA release and both local prepared sets reconcile; official validation/test share 63 exact images affecting 82 test rows; prepared candidate exact overlaps are zero.",
+      "evidence_paths": [
+        "data/prepared/provenance.json",
+        "data/prepared/candidate_image_disjoint.jsonl",
+        "data/prepared-v1/provenance.json",
+        "data/prepared/excluded.jsonl",
+        "src/hausavision/release.py",
+        "tools/audit_havqa_release.py"
+      ],
+      "experiment_ids": [
+        "E01",
+        "E02",
+        "E05",
+        "E06"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "F02",
+      "finding": "Bilingual candidate actions plan 602 slots per language per model; no approval artifact or prior-exposure adjudication was found.",
+      "evidence_paths": [
+        "configs/confirmatory-bilingual.toml",
+        "data/prepared/provenance.json",
+        "notebooks/01_dataset_exploration.ipynb",
+        "src/hausavision/experiment.py"
+      ],
+      "experiment_ids": [
+        "E01",
+        "E02"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "F03",
+      "finding": "Qwen saved plan-only and zero predictions; Gemma and InternVL have no saved notebook execution; prior InternVL used tiny random weights.",
+      "evidence_paths": [
+        "notebooks/04_qwen_inference.ipynb",
+        "notebooks/05_gemma_inference.ipynb",
+        "notebooks/06_internvl_inference.ipynb",
+        "artifacts/verification/implementation.txt",
+        "artifacts/verification/internvl_tiny_smoke.py",
+        "src/hausavision/models/__init__.py"
+      ],
+      "experiment_ids": [
+        "E01",
+        "E02",
+        "E05",
+        "E06",
+        "E03",
+        "E04",
+        "E07",
+        "E08",
+        "E10-T",
+        "E10-M",
+        "EXT-B",
+        "EXT-F",
+        "DEV-E01",
+        "DEV-E02",
+        "DEV-E10-T",
+        "DEV-E10-M",
+        "OFF-E01",
+        "OFF-E02"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "F04",
+      "finding": "No genuine experimental rows exist in the inspected publication tables; only dataset counts are observed and reproduced.",
+      "evidence_paths": [
+        "artifacts/notebook-analysis/publication/condition_scores.csv",
+        "artifacts/notebook-analysis/publication/condition_scores.tex",
+        "artifacts/notebook-analysis/publication/paired_analysis.csv",
+        "artifacts/notebook-analysis/publication/paired_analysis.tex",
+        "artifacts/notebook-analysis/publication/human_error_counts.csv",
+        "artifacts/notebook-analysis/publication/dataset_counts.csv",
+        "artifacts/notebook-analysis/publication/dataset_distribution.pdf",
+        "artifacts/notebook-analysis/publication/dataset_distribution.svg",
+        "artifacts/notebook-analysis/publication/dataset_distribution.png"
+      ],
+      "experiment_ids": [
+        "E01",
+        "E02",
+        "E05",
+        "E06"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "F05",
+      "finding": "No benchmark ledger or validated or adjudicated variants were observed; saved notebook counts are zero.",
+      "evidence_paths": [
+        "notebooks/03_benchmark_construction.ipynb",
+        "src/hausavision/annotations.py",
+        "configs/confirmatory.toml"
+      ],
+      "experiment_ids": [
+        "E05",
+        "E06",
+        "E07"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "F06",
+      "finding": "Hand metric scenarios, missingness, resumption, cluster bootstrap and Holm checks passed as software tests, with no production estimate.",
+      "evidence_paths": [
+        "src/hausavision/evaluation.py",
+        "src/hausavision/statistics.py",
+        "tests/test_evaluation_statistics.py",
+        "tests/test_experiment.py"
+      ],
+      "experiment_ids": [
+        "E01",
+        "E02",
+        "E05",
+        "E06"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "F07",
+      "finding": "Reproduced acceptance of modified answer extraction and analyzer source mismatch in temporary confirmatory software fixture.",
+      "evidence_paths": [
+        "src/hausavision/cli.py",
+        "src/hausavision/experiment.py"
+      ],
+      "experiment_ids": [
+        "E01",
+        "E02",
+        "E05",
+        "E06"
+      ],
+      "status": "software_fixture_reproduced"
+    },
+    {
+      "id": "F08",
+      "finding": "Blinded review task ID reused across different bundles; wrong private index accepted old decision for a new answer.",
+      "evidence_paths": [
+        "src/hausavision/human.py",
+        "src/hausavision/evaluation.py"
+      ],
+      "experiment_ids": [
+        "E05",
+        "E06"
+      ],
+      "status": "software_fixture_reproduced"
+    },
+    {
+      "id": "F09",
+      "finding": "Optional RQ3 test could report a partial-cohort result without approved coverage; synthetic skewed cluster null illustrates uncalibrated inference risk.",
+      "evidence_paths": [
+        "src/hausavision/statistics.py",
+        "src/hausavision/cli.py",
+        "configs/analysis-plan.toml"
+      ],
+      "experiment_ids": [
+        "E06"
+      ],
+      "status": "software_fixture_reproduced"
+    },
+    {
+      "id": "F10",
+      "finding": "All-error synthetic run was labeled complete; terminal coverage and usable results require different fields.",
+      "evidence_paths": [
+        "src/hausavision/experiment.py",
+        "src/hausavision/cli.py",
+        "configs/development.toml"
+      ],
+      "experiment_ids": [
+        "DEV-E01",
+        "DEV-E02",
+        "DEV-E10-T",
+        "DEV-E10-M"
+      ],
+      "status": "software_fixture_reproduced"
+    },
+    {
+      "id": "F11",
+      "finding": "ACL manuscript is a scaffold and its results/conclusions are pending.",
+      "evidence_paths": [
+        "paper/main.tex",
+        "paper/Makefile",
+        "artifacts/verification/manuscript-build.log"
+      ],
+      "experiment_ids": [
+        "E01",
+        "E02",
+        "E05",
+        "E06"
+      ],
+      "status": "verified"
+    }
+  ]
+}
