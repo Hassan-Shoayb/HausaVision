@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
 import re
 import unicodedata
@@ -12,6 +11,8 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from statistics import mean
 from typing import Any
+
+from .config import object_digest
 
 Row = dict[str, Any]
 SCORE_FIELDS = (
@@ -22,6 +23,26 @@ VARIANT_TYPES = {
     "orthography": "orthographic", "orthographic": "orthographic", "hooked_letter": "orthographic",
     "paraphrasing": "paraphrase", "paraphrase": "paraphrase",
 }
+ANSWER_REVIEW_KEYS = ("model", "condition", "sample_id")
+PAIR_REVIEW_KEYS = ("model", "baseline_condition", "challenger_condition", "baseline_sample_id", "challenger_sample_id")
+REVIEW_ROUTES = {
+    "answer": (*ANSWER_REVIEW_KEYS, "answer_sha256"),
+    "pair": (*PAIR_REVIEW_KEYS, "baseline_answer_sha256", "challenger_answer_sha256", "answer_a_origin"),
+}
+REVIEW_LABELS = {
+    "answer": ("semantic_correct", "language_compliant", "error_labels"),
+    "pair": ("semantic_equivalent",),
+}
+REVIEW_STATUSES = {
+    "answer": ("accepted", "adjudicated"),
+    "pair": ("accepted", "adjudicated", "uninterpretable", "unresolved"),
+}
+REVIEW_DISPLAY_FIELDS = {
+    "answer": ("image_id", "question", "requested_language", "answer"),
+    "pair": ("image_id", "question_a", "question_b", "answer_a", "answer_b"),
+}
+REVIEW_BINDING_FIELDS = ("review_bundle_sha256", "review_task_sha256", "review_public_sha256")
+REVIEW_BUNDLE_VERSION = 1
 
 
 def read_jsonl(path: str | Path) -> list[Row]:
@@ -96,8 +117,110 @@ def character_similarity(answer: str, reference: str) -> float:
     return 1 - distances[-1] / len(answer) if answer else 1.0
 
 
-def _rating_index(ratings: Iterable[Row], keys: tuple[str, ...], labels: tuple[str, ...]) -> dict:
+def review_record_digest(record: Row) -> str:
+    """Hash the private prediction route and the exact blinded display content."""
+    kind = record.get("review_kind")
+    if not isinstance(kind, str) or kind not in REVIEW_ROUTES:
+        raise ValueError("Unknown blinded review kind")
+    route = {key: record.get(key) for key in REVIEW_ROUTES[kind]}
+    if any(not isinstance(value, str) or not value.strip() for value in route.values()):
+        raise ValueError("Incomplete prediction route in blinded review record")
+    if kind == "pair" and route["answer_a_origin"] not in {"baseline", "challenger"}:
+        raise ValueError("Invalid answer order in blinded review record")
+    public_sha = record.get("review_public_sha256")
+    if not _sha256(public_sha) or any(not _sha256(value) for key, value in route.items() if key.endswith("_sha256")):
+        raise ValueError("Missing or invalid prediction or review content digest")
+    return object_digest({"version": REVIEW_BUNDLE_VERSION, "kind": kind, "route": route, "public_sha256": public_sha})
+
+
+def _sha256(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) is not None
+
+
+def review_task_digest(bundle_sha256: str, record_sha256: str) -> str:
+    return object_digest({"version": REVIEW_BUNDLE_VERSION, "bundle": bundle_sha256, "record": record_sha256})
+
+
+def verify_review_binding(record: Row) -> str:
+    """Check that a finalized review still matches its content-linked task ID."""
+    if any(not _sha256(record.get(field)) for field in REVIEW_BINDING_FIELDS):
+        raise ValueError("Missing or invalid blinded review digest")
+    record_sha = review_record_digest(record)
+    task_sha = review_task_digest(record["review_bundle_sha256"], record_sha)
+    if task_sha != record["review_task_sha256"] or record.get("task_id") != f"hv-review-v1-{task_sha}":
+        raise ValueError("Blinded review task does not match its bundle and prediction route")
+    fields = REVIEW_DISPLAY_FIELDS[record["review_kind"]]
+    if any(field in record for field in fields) and (
+        not all(field in record for field in fields)
+        or object_digest({field: record[field] for field in fields}) != record["review_public_sha256"]
+    ):
+        raise ValueError("Decision display content differs from the blinded task")
+    return record_sha
+
+
+def _review_label(value: Any, name: str) -> bool:
+    if name == "error_labels":
+        return value is None or isinstance(value, list) and all(isinstance(label, str) and label for label in value)
+    return value is None or type(value) is bool
+
+
+def verify_review_decision(record: Row, kind: str) -> None:
+    """Verify both original judgments, final labels, and separate adjudication where needed."""
+    if record.get("review_kind") != kind:
+        raise ValueError("Wrong blinded review kind for decision")
+    verify_review_binding(record)
+    labels = REVIEW_LABELS[kind]
+    final = {label: record[label] for label in labels if label in record}
+    if not final or any(not _review_label(value, label) for label, value in final.items()):
+        raise ValueError("Review decision needs valid final labels")
+    reviews = record.get("reviews")
+    if not isinstance(reviews, list) or len(reviews) != 2:
+        raise ValueError("Review decision needs two original independent judgments")
+    judgments, reviewer_ids = [], []
+    for review in reviews:
+        if not isinstance(review, dict) or any(review.get(field) != record[field] for field in ("task_id", *REVIEW_BINDING_FIELDS)):
+            raise ValueError("Original judgment does not match the reviewed task")
+        reviewer = review.get("reviewer_id")
+        values = review.get("judgments")
+        if not isinstance(reviewer, str) or not reviewer.strip() or reviewer != reviewer.strip():
+            raise ValueError("Original judgment needs a nonempty reviewer ID")
+        if not isinstance(values, dict) or not final.keys() <= values.keys() or values.keys() - set(labels) or any(
+            not _review_label(value, label) for label, value in values.items()
+        ):
+            raise ValueError("Original judgment does not cover the final review labels")
+        reviewer_ids.append(reviewer)
+        judgments.append({label: values[label] for label in final})
+    declared_reviewers = record.get("reviewer_ids")
+    if (
+        len({reviewer.casefold() for reviewer in reviewer_ids}) != 2 or not isinstance(declared_reviewers, list)
+        or not all(isinstance(reviewer, str) for reviewer in declared_reviewers)
+        or sorted(reviewer_ids) != sorted(declared_reviewers)
+    ):
+        raise ValueError("Final review must identify its two distinct original reviewers")
+    status = record.get("decision_status")
+    if status not in REVIEW_STATUSES[kind]:
+        raise ValueError("Invalid finalized review status")
+    if kind == "pair" and ((type(final["semantic_equivalent"]) is bool) != (status in {"accepted", "adjudicated"})):
+        raise ValueError("Pair decision status disagrees with its semantic label")
+    agreed = judgments[0] == judgments[1] == final
+    if status == "accepted" and not agreed:
+        raise ValueError("Accepted review must match both independent judgments")
+    if status in {"uninterpretable", "unresolved", "adjudicated"} and (
+        not isinstance(record.get("decision_reason"), str) or not record["decision_reason"].strip()
+    ):
+        raise ValueError("Adjudicated, uninterpretable and unresolved reviews require a reason")
+    if status == "adjudicated" or status == "uninterpretable" and not agreed:
+        adjudicator = record.get("adjudicator_id")
+        if (not isinstance(adjudicator, str) or not adjudicator.strip()
+                or adjudicator.strip().casefold() in {reviewer.casefold() for reviewer in reviewer_ids}):
+            raise ValueError("Review requires an adjudicator distinct from both original reviewers")
+
+
+def _rating_index(
+    ratings: Iterable[Row], keys: tuple[str, ...], labels: tuple[str, ...], *, strict: bool = False,
+) -> dict:
     index = {}
+    kind = "pair" if keys == PAIR_REVIEW_KEYS else "answer"
     for rating in ratings:
         key = tuple(rating.get(name) for name in keys)
         if not all(isinstance(part, str) and part.strip() for part in key):
@@ -106,7 +229,7 @@ def _rating_index(ratings: Iterable[Row], keys: tuple[str, ...], labels: tuple[s
             raise ValueError(f"Duplicate finalized human rating for {key}")
         reviewer_ids = rating.get("reviewer_ids")
         if (
-            rating.get("decision_status") not in {"accepted", "adjudicated"}
+            rating.get("decision_status") not in REVIEW_STATUSES[kind]
             or not isinstance(reviewer_ids, list)
             or any(not isinstance(identifier, str) or not identifier.strip() for identifier in reviewer_ids)
             or len(set(reviewer_ids)) < 2
@@ -114,6 +237,8 @@ def _rating_index(ratings: Iterable[Row], keys: tuple[str, ...], labels: tuple[s
             raise ValueError(f"Human rating for {key} needs a final decision and distinct reviewer IDs")
         if any(type(rating.get(label)) is not bool and rating.get(label) is not None for label in labels):
             raise ValueError(f"Human rating labels for {key} must be bool or null")
+        if strict or any(field in rating for field in REVIEW_BINDING_FIELDS):
+            verify_review_decision(rating, kind)
         index[key] = rating
     return index
 
@@ -126,15 +251,18 @@ def _prediction_key(row: Row) -> tuple[str, str, str]:
 
 
 def _answer_digest(row: Row) -> str:
-    fields = ("run_id", "model", "model_revision", "condition", "sample_id", "image_id", "question", "answer", "status")
-    payload = json.dumps([row.get(field) for field in fields], ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    fields = (
+        "run_id", "prediction_id", "record_sha256", "approval_sha256", "model", "model_revision",
+        "condition", "sample_id", "qa_id", "image_id",
+        "presented_image_id", "question", "requested_language", "reference", "raw_output", "answer", "status",
+    )
+    return object_digest({field: row.get(field) for field in fields})
 
 
-def evaluate_predictions(rows: Iterable[Row], *, ratings: Iterable[Row] = ()) -> list[Row]:
+def evaluate_predictions(rows: Iterable[Row], *, ratings: Iterable[Row] = (), confirmatory: bool = False) -> list[Row]:
     """Score terminal predictions; human correctness and language compliance are nullable."""
     labels = ("semantic_correct", "language_compliant")
-    rating_index = _rating_index(ratings, ("model", "condition", "sample_id"), labels)
+    rating_index = _rating_index(ratings, ANSWER_REVIEW_KEYS, labels, strict=confirmatory)
     scores = []
     seen = set()
     for row in rows:
@@ -236,11 +364,7 @@ def pair_scores(
     """Pair through original QA and image identity; keep terminal failures in the cohort."""
     if baseline == challenger:
         raise ValueError("Paired conditions must be distinct")
-    rating_fields = (
-        "model", "baseline_condition", "challenger_condition",
-        "baseline_sample_id", "challenger_sample_id",
-    )
-    ratings = _rating_index(pair_ratings, rating_fields, ("semantic_equivalent",))
+    ratings = _rating_index(pair_ratings, PAIR_REVIEW_KEYS, ("semantic_equivalent",), strict=confirmatory)
     requested_type = canonical_variant(variant_type)
     baselines: dict[str, Row] = {}
     challengers: dict[str, list[Row]] = defaultdict(list)
@@ -294,18 +418,26 @@ def pair_scores(
                 raise ValueError(f"Variant changes reference or requested language for original QA {qa_id}")
             first_score, second_score = first["normalized_exact_match"], second["normalized_exact_match"]
             complete = first_score is not None and second_score is not None
-            rating = ratings.get(
-                (model, baseline, challenger, first["sample_id"], second["sample_id"]), {}
-            )
+            rating = ratings.get((model, baseline, challenger, first["sample_id"], second["sample_id"]), {})
             equivalent = rating.get("semantic_equivalent")
             first_answer, second_answer = first["normalized_answer"], second["normalized_answer"]
-            if equivalent is not None:
+            if rating:
                 if not complete or not first_answer or not second_answer:
                     raise ValueError(f"Semantic pair rating supplied for unavailable or empty answers for QA {qa_id}")
                 for side, row in (("baseline", first), ("challenger", second)):
                     digest = rating.get(f"{side}_answer_sha256")
                     if (confirmatory or digest is not None) and digest != row["answer_sha256"]:
                         raise ValueError(f"Human pair rating does not match the stored {side} answer for QA {qa_id}")
+            if not complete:
+                semantic_review_status = "inference_unavailable"
+            elif not first_answer or not second_answer:
+                semantic_review_status = "empty_answer"
+            elif equivalent is not None:
+                semantic_review_status = "rated"
+            else:
+                semantic_review_status = rating.get("decision_status", "unreviewed")
+                if semantic_review_status not in {"uninterpretable", "unresolved"}:
+                    semantic_review_status = "unreviewed"
             # Lexical consistency compares answers only in the same requested language.
             same_language = first.get("requested_language") == second.get("requested_language")
             agreement = int(first_answer == second_answer) if complete and same_language and first_answer and second_answer else None
@@ -328,6 +460,7 @@ def pair_scores(
                 "normalized_answer_agrees": agreement,
                 "transition": f"{first_score}->{second_score}" if complete else None,
                 "semantic_non_equivalent": int(not equivalent) if equivalent is not None else None,
+                "semantic_review_status": semantic_review_status,
                 "semantic_lower": int(equivalent is False),
                 "semantic_upper": int(equivalent is not True),
             })

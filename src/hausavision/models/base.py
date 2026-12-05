@@ -12,6 +12,7 @@ from typing import Any
 
 from PIL import Image
 
+from .extraction import EXTRACTION_VERSION, extract_answer
 from .hardware import resolve_device, resolve_dtype
 
 
@@ -35,10 +36,13 @@ class InferenceOutput:
     answer: str
     generated_tokens: int | None
     finish_reason: str | None
+    extraction: dict[str, str | bool] | None = None
 
 
 class ModelAdapter(ABC):
     """Synchronous, single-device adapter. Loading and generation errors propagate."""
+
+    model_key: str
 
     def __init__(self, spec: ModelSpec, device: str, dtype: str, quantization: str | None) -> None:
         self.spec = spec
@@ -142,6 +146,10 @@ class ModelAdapter(ABC):
         if len(outputs) != len(items):
             raise RuntimeError("The model returned a different number of outputs than inputs")
         return outputs
+
+    def _answer_output(self, raw: str, count: int, finish: str | None, *, thinking: bool) -> InferenceOutput:
+        extraction = {"version": EXTRACTION_VERSION, "model": self.model_key, "thinking": thinking}
+        return InferenceOutput(raw, extract_answer(raw, extraction), count, finish, extraction)
 
     @abstractmethod
     def _generate(self, items: Sequence[InferenceInput], options: dict[str, Any]) -> list[InferenceOutput]:

@@ -102,6 +102,27 @@ def _heatmap(ax, figure, pairs: list[Row]) -> None:
     cbar.set_label("Operational drop (pp)")
 
 
+def _language_heatmap(ax, figure, rows: list[Row]) -> None:
+    conditions = (
+        ("english_image", "English → English"), ("english_question_hausa_answer", "English → Hausa"),
+        ("hausa_question_english_answer", "Hausa → English"), ("hausa_image", "Hausa → Hausa"),
+    )
+    models = sorted({row["model"] for row in rows})
+    cells = {(row["model"], row["condition"]): row for row in rows}
+    values = [[cells.get((model, condition), {}).get("operational_exact_match", float("nan"))
+               for condition, _ in conditions] for model in models]
+    heatmap = ax.imshow(values, aspect="auto", cmap="Blues", vmin=0, vmax=1)
+    for i, model in enumerate(models):
+        for j, (condition, _) in enumerate(conditions):
+            row = cells.get((model, condition))
+            value = values[i][j]
+            ax.text(j, i, f"{value:.1%}\nn={row['eligible']}" if row else "—", ha="center", va="center",
+                    color="white" if value > 0.65 else "black", fontsize=8)
+    ax.set_xticks(range(len(conditions)), labels=[label for _, label in conditions], rotation=20, ha="right")
+    ax.set_yticks(range(len(models)), labels=models)
+    figure.colorbar(heatmap, ax=ax, label="Operational normalized exact match")
+
+
 def generate_publication_artifacts(
     output_dir: str | Path, scores: Iterable[Row], *, analyses: Iterable[Row] = (),
     pairs: Iterable[Row] = (), error_rows: Iterable[Row] = (), dataset_rows: Iterable[Row] = (),
@@ -109,23 +130,35 @@ def generate_publication_artifacts(
     """Write CSV/TeX tables and available figures, skipping figures without observations."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise FileExistsError(f"Publication export requires a new or empty directory: {output_dir}")
     scores, analyses, pairs = list(scores), list(analyses), list(pairs)
     summary = summarize_scores(scores)
     summary_fields = {
-        "model": "Model", "condition": "Condition", "eligible": "Eligible",
-        "successful": "Succeeded", "operational_exact_match": "Operational EM",
-        "normalized_exact_match": "Available EM", "token_f1": "Token F1",
+        "model": "Model", "condition": "Condition", "eligible": "Eligible", "image_groups": "Image groups",
+        "successful": "Succeeded", "failed": "Failed", "failed_rate": "Failure rate",
+        "operational_exact_match": "Operational EM", "raw_exact_match": "Raw EM (available)",
+        "normalized_exact_match": "Normalized EM (available)", "token_f1": "Token F1 (available)",
     }
     analysis_fields = {
         "model": "Model", "comparison": "Contrast", "eligible_base_qas": "Base QAs",
+        "primary_outcome": "Outcome", "eligible_image_groups": "Image groups", "complete_lexical_pairs": "Complete lexical pairs",
         "estimate": "Estimate", "lower_95": "CI lower", "upper_95": "CI upper",
         "p_value_holm": "Adjusted p",
     }
     produced = []
-    for name, records, fields in (
+    human_rows = [row for row in summary if row["semantic_rated"] or row["language_rated"]]
+    human_fields = {
+        "model": "Model", "condition": "Condition", "eligible": "Eligible", "semantic_rated": "Meaning rated",
+        "semantic_correct": "Meaning correct", "language_rated": "Language rated", "language_compliant": "Language compliant",
+    }
+    tables = [
         ("condition_scores", summary, summary_fields),
         ("paired_analysis", analyses, analysis_fields),
-    ):
+    ]
+    if human_rows:
+        tables.append(("human_evaluation", human_rows, human_fields))
+    for name, records, fields in tables:
         produced.append(write_csv(output_dir / f"{name}.csv", records, columns=fields))
         produced.append(write_latex_table(output_dir / f"{name}.tex", records, fields))
     error_counts = Counter(
@@ -142,6 +175,9 @@ def generate_publication_artifacts(
     produced.append(write_csv(output_dir / "dataset_counts.csv", dataset_table, columns=("split", "count")))
 
     english_hausa = [row for row in summary if row["condition"] in {"english_image", "hausa_image"}]
+    language_diagnostics = [row for row in summary if row["condition"] in {
+        "english_image", "hausa_image", "hausa_question_english_answer", "english_question_hausa_answer",
+    }]
     gap = [
         (row["model"], 100 * row["estimate"]) for row in analyses
         if row["baseline"] == "english_image" and row["challenger"] == "hausa_image" and row["estimate"] is not None
@@ -179,6 +215,10 @@ def generate_publication_artifacts(
         save("model_comparison", "Model performance by condition", lambda ax, fig: _comparison_plot(ax, summary))
     if english_hausa:
         save("english_hausa", "English and Hausa baselines", lambda ax, fig: _comparison_plot(ax, english_hausa))
+    if any(row["condition"] in {"hausa_question_english_answer", "english_question_hausa_answer"}
+           for row in language_diagnostics):
+        save("cross_lingual_diagnostics", "Input and requested-answer language diagnostics",
+             lambda ax, fig: _language_heatmap(ax, fig, language_diagnostics), labels=len({row["model"] for row in language_diagnostics}))
     if gap:
         save("cross_lingual_gap", "Paired English–Hausa difference",
              lambda ax, fig: _bar(ax, gap, "English − Hausa (percentage points)"), labels=len(gap))
@@ -188,18 +228,25 @@ def generate_publication_artifacts(
     if severity:
         save("perturbation_severity", "Sensitivity by recorded severity",
              lambda ax, fig: _bar(ax, severity, "Original − variant (percentage points)"), labels=len(severity))
-    if intervals:
-        def draw_intervals(ax, figure) -> None:
-            positions = range(len(intervals))
-            for i, row in enumerate(intervals):
-                ax.hlines(i, 100 * row["lower_95"], 100 * row["upper_95"], color=COLORS[0])
-                ax.plot(100 * row["estimate"], i, "o", color=COLORS[0])
-            ax.set_yticks(list(positions), labels=[f'{row["model"]} / {row["comparison"]}' for row in intervals])
-            ax.invert_yaxis()
+    def draw_intervals(ax, entries, *, semantic):
+        positions = range(len(entries))
+        for i, row in enumerate(entries):
+            ax.hlines(i, 100 * row["lower_95"], 100 * row["upper_95"], color=COLORS[0])
+            ax.plot(100 * row["estimate"], i, "o", color=COLORS[0])
+        ax.set_yticks(list(positions), labels=[f'{row["model"]} / {row["comparison"]}' for row in entries])
+        ax.invert_yaxis()
+        if not semantic:
             ax.axvline(0, color="#555555", linewidth=0.8)
-            ax.set_xlabel("Percentage points for differences or percent for non-equivalence")
+        ax.set_xlabel("Non-equivalence (%)" if semantic else "Baseline − comparator (percentage points)")
+
+    differences = [row for row in intervals if row.get("primary_outcome") != "semantic_non_equivalence"]
+    semantic = [row for row in intervals if row.get("primary_outcome") == "semantic_non_equivalence"]
+    if differences:
         save("confidence_intervals", "Image-clustered 95% pointwise intervals",
-             draw_intervals, labels=len(intervals))
+             lambda ax, fig: draw_intervals(ax, differences, semantic=False), labels=len(differences))
+    if semantic:
+        save("semantic_intervals", "Human-rated paraphrase non-equivalence",
+             lambda ax, fig: draw_intervals(ax, semantic, semantic=True), labels=len(semantic))
     if error_table:
         labels = [(f'{row["model"]} / {row["human_confirmed_error"]}', row["count"]) for row in error_table]
         save("error_distribution", "Human-confirmed error labels",

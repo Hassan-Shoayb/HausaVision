@@ -2,17 +2,17 @@
 
 ## Local and hosted environments
 
-The base environment from `uv.lock` is sufficient for the dataset, annotations, statistics, figures and tests. Qwen and Gemma use Transformers 5.13.0. InternVL uses the separately installed Transformers 4.52.1 and the pinned publisher chat code. The model requirements specify compatible dependency families and the exercised integration versions. Record resolved PyTorch/torchvision, CUDA and other dependency versions separately for each production environment.
+The base environment from `uv.lock` is sufficient for the dataset, annotations, statistics, figures and tests. Qwen and Gemma E2B use Transformers 5.13.0. InternVL uses Transformers 4.52.1 and the pinned publisher chat code. Use isolated environments for the checkpoints. Record resolved PyTorch/torchvision, CUDA and other dependency versions for each production environment. Use Notebook 13 with the v2 private bundle for the revised bilingual validation pilots. [GPU guide](GPU_EXECUTION_GUIDE.md)
 
-On Colab, open the applicable notebook, select a GPU runtime in the notebook settings, and make the checkout available under `/content/HausaVision`. On Kaggle, select a GPU accelerator and enable internet access for the initial download if your notebook has permission. Use a writable checkout under `/kaggle/working/HausaVision`. A private repository can be copied to the runtime through the researcher's normal authorized mechanism. Keep credentials in platform secrets. [Colab documentation](https://research.google.com/colaboratory/faq.html) · [Kaggle notebooks documentation](https://www.kaggle.com/docs/notebooks)
+On Colab or Kaggle, upload the revised Notebook 13 separately from the private v2 input bundle. It verifies and extracts the bundle to a writable hosted runtime. Enable Internet access where permitted to load the pinned dependency and model files. Keep any required credentials in platform secrets. The revised pilot inputs are the eight frozen validation QA records and their images. [Colab documentation](https://research.google.com/colaboratory/faq.html) · [Kaggle notebooks documentation](https://www.kaggle.com/docs/notebooks)
 
-Run the README installation commands in the notebook's terminal or a shell cell. Use a fresh model environment for each dependency family. Run `nvidia-smi` and the selected model interpreter's `hausavision doctor` first. Start with `configs/development.toml`, `batch_size=1`, and one checkpoint per process. Colab and Kaggle scratch storage can be ephemeral. Archive completed run directories and copies of their environment specs in your access-controlled persistent storage, then restore the exact directory and environment before resuming. Sync after the process closes the files. The locking and persistence code expects a local POSIX filesystem.
+Follow the pinned package installation and CUDA probe in Notebook 13 or the GPU guide. Use `configs/gpu-pilot-v2.toml`, batch size one, and one checkpoint per process. Use the broader development configs and full-dataset notebooks only when authorized for a separate workflow. Colab and Kaggle scratch storage can be ephemeral. Copy completed runs and their environment specs to access-controlled persistent storage once no process is writing. Restore the exact directory and environment before resuming. The runner expects local POSIX filesystem locking and persistence.
 
-To run notebook 04, 05, or 06 interactively after installing its model environment, install an ipykernel in that environment and select it. For example:
+For separate exploratory work in notebooks 04–06, install an ipykernel in the model environment and select it. For example:
 
 ```sh
-uv pip install --python .venv-qg/bin/python 'ipykernel>=6.29,<8'
-.venv-qg/bin/python -m ipykernel install --user --name hausavision-qg --display-name "HausaVision Qwen/Gemma"
+uv pip install --python .venv-pilot-gemma/bin/python 'ipykernel>=6.29,<8'
+.venv-pilot-gemma/bin/python -m ipykernel install --user --name hausavision-gemma --display-name "HausaVision Gemma E2B"
 ```
 
 Hosted notebooks with a managed kernel can call the isolated interpreter through a shell cell instead. Replace the model key and interpreter for each checkpoint.
@@ -21,10 +21,10 @@ Hosted notebooks with a managed kernel can call the isolated interpreter through
 from pathlib import Path
 import subprocess
 
-root = Path("/content/HausaVision")
+root = Path("/path/to/extracted/private-v2/HausaVision")
 subprocess.run([
-    str(root / ".venv-qg/bin/python"), "-m", "hausavision", "run",
-    "configs/development.toml", "--model", "qwen", "--output", "runs/development",
+    str(root / ".venv-pilot-gemma/bin/python"), "-m", "hausavision", "run",
+    "configs/gpu-pilot-v2.toml", "--model", "gemma", "--output", "runs/gpu-pilot-v2",
 ], cwd=root, check=True)
 ```
 
@@ -61,16 +61,17 @@ Prediction logs can contain source questions and answers. Reviewer mapping files
 
 ## Manuscript and tables
 
-Run the figures command against actual output to write `condition_scores.tex` and `paired_analysis.tex` in the selected output directory. For the manuscript, set `--output paper/build`. If those files do not exist, the source records results as pending. The makefile downloads the official style from a pinned ACL revision and invokes `latexmk`; a local TeX distribution is required.
+Run the figures command with all approved sealed model journals and relevant finalized review records. It writes `condition_scores.tex`, `paired_analysis.tex`, and an artifact manifest in a new export directory. Before including tables in the manuscript, verify the output checksums, check that all expected models and contrasts are covered, and review ratings and denominators. Copy those reviewed tables to `paper/build/` for the LaTeX scaffold. Keep its results pending until genuine evidence is ready. The build requires a local TeX distribution and uses a pinned ACL style.
 
 ```sh
-uv run --locked hausavision figures runs/final/qwen/predictions.jsonl \
+uv run --locked hausavision figures \
+  runs/final/qwen/predictions.jsonl runs/final/gemma/predictions.jsonl \
+  runs/final/internvl/predictions.jsonl \
   --confirmatory --dataset-manifest data/prepared/candidate_image_disjoint.jsonl \
-  --output paper/build
-make -C paper
+  --output artifacts/confirmatory-figures
 ```
 
-Add the other completed checkpoints and the adjudicated answer and pair ratings before writing empirical claims. [Official ACL template](https://github.com/acl-org/acl-style-files)
+Use `--ratings`, `--pair-ratings`, and `--reviewed-errors` for the endpoints that have relevant finalized decisions. [Official ACL template](https://github.com/acl-org/acl-style-files)
 
 ## Development verification
 

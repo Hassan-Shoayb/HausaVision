@@ -8,7 +8,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from statistics import mean
 
-from .evaluation import Row, pair_scores
+from .config import SEMANTIC_REVIEW_DESIGNS
+from .evaluation import PAIR_REVIEW_KEYS, Row, pair_scores
 
 DEFAULT_COMPARISONS = (
     {"name": "RQ1 English–Hausa", "baseline": "english_image", "challenger": "hausa_image"},
@@ -151,7 +152,7 @@ def _when_defined(numerator: float | None, denominator: float | None) -> float |
 def analyze_pairs(
     pairs: Iterable[Row], *, replicates: int = 2000, seed: int = 42,
     min_clusters: int = 10, run_test: bool = False, semantic_margin: float | None = None,
-    semantic_primary: bool = False,
+    semantic_primary: bool = False, semantic_review: str = "descriptive",
 ) -> Row:
     """Analyze one paired comparison, with failure bounds and split denominators.
 
@@ -161,6 +162,8 @@ def analyze_pairs(
         raise ValueError("At least two replicates and two image groups are required")
     if semantic_margin is not None and not 0 < semantic_margin < 1:
         raise ValueError("The non-equivalence margin must be strictly between zero and one")
+    if semantic_review not in SEMANTIC_REVIEW_DESIGNS:
+        raise ValueError(f"Unknown semantic review design: {semantic_review!r}")
     pairs = list(pairs)
     comparison_keys = {(row["model"], row["baseline_condition"], row["challenger_condition"]) for row in pairs}
     if len(comparison_keys) > 1:
@@ -173,6 +176,12 @@ def analyze_pairs(
     primary_values = semantic if semantic_primary else operational
     primary = _bootstrap_summary(primary_values, replicates=replicates, seed=seed, min_clusters=min_clusters)
     complete = [row for row in pairs if row["complete_case_difference"] is not None]
+    semantic_coverage = Counter(row["semantic_review_status"] for row in pairs)
+    expected_reviews = sum(semantic_coverage[status] for status in ("rated", "uninterpretable", "unresolved", "unreviewed"))
+    completed_reviews = semantic_coverage["rated"] + semantic_coverage["uninterpretable"]
+    census_complete = expected_reviews > 0 and completed_reviews == expected_reviews
+    if semantic_primary and (semantic_review != "full_census" or not census_complete):
+        primary.update(lower_95=None, upper_95=None, interval_status="rated subset is descriptive only")
     transition_counts = Counter(row["transition"] for row in complete)
     transition_rates = {
         transition: _mean_field([dict(row, occurs=int(row["transition"] == transition)) for row in complete], "occurs")
@@ -195,6 +204,20 @@ def analyze_pairs(
         "challenger_unavailable_pairs": sum(row["challenger_status"] != "ok" for row in pairs),
         "semantic_rated_pairs": sum(row["semantic_non_equivalent"] is not None for row in pairs),
         "semantic_unavailable_or_unresolved_pairs": sum(row["semantic_non_equivalent"] is None for row in pairs),
+        "semantic_unavailable_pairs": semantic_coverage["inference_unavailable"],
+        "semantic_empty_answer_pairs": semantic_coverage["empty_answer"],
+        "semantic_uninterpretable_pairs": semantic_coverage["uninterpretable"],
+        "semantic_unresolved_pairs": semantic_coverage["unresolved"],
+        "semantic_unreviewed_pairs": semantic_coverage["unreviewed"],
+        "semantic_expected_reviews": expected_reviews,
+        "semantic_completed_reviews": completed_reviews,
+        "semantic_review_coverage": _when_defined(completed_reviews, expected_reviews),
+        "semantic_review_design": semantic_review if semantic_primary else None,
+        "semantic_review_census_complete": census_complete if semantic_primary else None,
+        "semantic_estimate_scope": (
+            "jointly available, interpretable output pairs"
+            if semantic_review == "full_census" and census_complete else "observed rated subset, descriptive only"
+        ) if semantic_primary else None,
         "baseline_operational_exact_match": first_operational,
         "challenger_operational_exact_match": second_operational,
         "operational_difference": operational_difference,
@@ -222,6 +245,10 @@ def analyze_pairs(
     if run_test:
         if semantic_primary and semantic_margin is None:
             statistics["test_status"] = "semantic margin not prespecified"
+        elif semantic_primary and semantic_review != "full_census":
+            statistics["test_status"] = "semantic review design does not enable margin tests"
+        elif semantic_primary and not census_complete:
+            statistics["test_status"] = "semantic review census incomplete"
         elif primary["interval_status"] != "pointwise percentile image-cluster bootstrap":
             statistics["test_status"] = primary["interval_status"]
         else:
@@ -239,7 +266,7 @@ def analyze_experiment(
     scores: Iterable[Row], *, pair_ratings: Iterable[Row] = (), confirmatory: bool = True,
     replicates: int = 2000, seed: int = 42, min_clusters: int = 10, run_test: bool = False,
     semantic_margin: float | None = None, planned_models: Sequence[str] | None = None,
-    comparisons: Sequence[Row] | None = None,
+    comparisons: Sequence[Row] | None = None, semantic_review: str = "descriptive",
 ) -> list[Row]:
     """Apply prespecified contrasts and adjust the frozen test family as one unit."""
     scores, pair_ratings = list(scores), list(pair_ratings)
@@ -256,6 +283,7 @@ def analyze_experiment(
         raise ValueError("Planned comparison names must be unique")
     results = []
     family = []
+    analyzed_pair_keys = set()
     for model in models:
         for comparison in plan:
             semantic = comparison.get("semantic", False)
@@ -263,9 +291,11 @@ def analyze_experiment(
                 scores, model, comparison["baseline"], comparison["challenger"],
                 confirmatory=confirmatory, variant_type=comparison.get("variant_type"), pair_ratings=pair_ratings,
             )
+            if semantic:
+                analyzed_pair_keys.update(tuple(pair[field] for field in PAIR_REVIEW_KEYS) for pair in pairs)
             statistics = analyze_pairs(
                 pairs, replicates=replicates, seed=seed, min_clusters=min_clusters,
-                run_test=run_test, semantic_margin=semantic_margin, semantic_primary=semantic,
+                run_test=run_test, semantic_margin=semantic_margin, semantic_primary=semantic, semantic_review=semantic_review,
             )
             if run_test and (not semantic or semantic_margin is not None):
                 family.append(len(results))
@@ -274,6 +304,10 @@ def analyze_experiment(
                 "baseline": comparison["baseline"], "challenger": comparison["challenger"],
                 "variant_type": comparison.get("variant_type"), **statistics,
             })
+    if confirmatory:
+        unknown_ratings = {tuple(row[field] for field in PAIR_REVIEW_KEYS) for row in pair_ratings} - analyzed_pair_keys
+        if unknown_ratings:
+            raise ValueError(f"Human pair ratings outside the approved semantic comparisons: {sorted(unknown_ratings)}")
     adjusted = holm_adjust([results[index]["p_value"] for index in family])
     for index, value in zip(family, adjusted):
         results[index]["p_value_holm"] = value

@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
+from hashlib import sha256
 import importlib.metadata
 import json
 import os
@@ -18,7 +19,12 @@ import re
 import subprocess
 from typing import Any
 
-from .config import RunConfig, canonical_json, file_digest, object_digest
+from .config import RunConfig, file_digest, object_digest
+from .evidence import (
+    FIXTURE, PREDICTIONS, PRODUCTION, RUN_FILES, RUN_SCHEMA, SEAL_SCHEMA, PredictionJournal,
+    append_jsonl as _append, counts_by_condition, entry_key, expected_status, json_document,
+    load_json_bytes, publish_once, read_jsonl_bytes, replay_answer, verify_run,
+)
 
 PROMPT_VERSION = "concise-v1"
 
@@ -123,9 +129,11 @@ def _read_translation(path: Path, rows: dict) -> dict:
 
 def make_plan(config: RunConfig) -> Plan:
     from . import annotations, data
+    from .pilot_revision import check_pilot_config
 
     manifest = config.file("manifest")
     assert manifest is not None
+    check_pilot_config(config, manifest)
     inputs = {"manifest": file_digest(manifest)}
     rows = data.load_manifest(manifest)
     values = config.values
@@ -168,7 +176,9 @@ def make_plan(config: RunConfig) -> Plan:
         inputs["variants"] = file_digest(variant_path)
         types = values.get("variant_types")
         variants = [
-            variant for variant in annotations.load_approved_variants(variant_path, rows)
+            variant for variant in annotations.load_approved_variants(
+                variant_path, rows, confirmatory_manifest_sha256=inputs["manifest"] if config.mode == "confirmatory" else None,
+            )
             if variant["qa_id"] in selected_ids and (types is None or variant["variant_type"] in types)
         ]
         if not variants:
@@ -212,7 +222,10 @@ def make_plan(config: RunConfig) -> Plan:
                 items.append(Item(row, condition, row[f"ques_{question_language}"], response_language, image))
     if len({item.key for item in items}) != len(items):
         raise ValueError("Experiment plan contains duplicate planned keys")
-    return Plan(config, manifest, inputs, tuple(items))
+    plan = Plan(config, manifest, inputs, tuple(items))
+    if config.mode == "confirmatory":
+        confirmatory_comparisons(plan)
+    return plan
 
 
 def _source_digest() -> str:
@@ -240,58 +253,138 @@ def _time() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _atomic_json(path: Path, value: dict) -> None:
-    tmp = path.with_name(path.name + ".tmp")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tmp.open("w", encoding="utf-8") as file:
-        file.write(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n")
-        file.flush()
-        os.fsync(file.fileno())
-    tmp.replace(path)
+def confirmatory_comparisons(plan: Plan) -> list[dict]:
+    """Freeze the primary comparison family for exactly the declared conditions."""
+    from .evaluation import canonical_variant
+    from .statistics import DEFAULT_COMPARISONS
+
+    conditions = set(plan.config.values["conditions"])
+    if not {"english_image", "hausa_image"} <= conditions:
+        raise ValueError("A confirmatory study requires both image-language baselines")
+    if "hausa_variant" not in conditions:
+        return [dict(DEFAULT_COMPARISONS[0])]
+    declared = {canonical_variant(kind) for kind in plan.config.values.get("variant_types", ())}
+    if not declared:
+        raise ValueError("Declare the confirmatory variant types explicitly")
+    supported = {row["variant_type"] for row in DEFAULT_COMPARISONS if row.get("variant_type")}
+    if declared - supported:
+        raise ValueError("Use separate exploratory plans for non-primary variant types")
+    available = {canonical_variant(item.variant["variant_type"]) for item in plan.items if item.variant}
+    if declared - available:
+        raise ValueError(f"No approved eligible variants for primary types {sorted(declared - available)}")
+    return [dict(row) for row in DEFAULT_COMPARISONS if row.get("variant_type") in declared | {None}]
 
 
-def approve_plan(plan: Plan, output: Path, *, researcher: str, protocol_revision: str, analysis_plan: Path) -> dict:
+def _pilot_evidence(
+    plan: Plan, paths: list[Path], *, qwen_v1_bundle: Path | None = None, qwen_v1_seal_sha256: str | None = None,
+) -> dict:
+    from .pilot_revision import PILOT_COHORT_SHA256, PILOT_MANIFEST_SHA256, V2_CONFIG_SHA256, verify_pilot_inputs
+
+    pilots = {}
+    holdout_images = {item.row["image_id"] for item in plan.items}
+    for path, verified, verification in verify_pilot_inputs(paths, qwen_v1_bundle, qwen_v1_seal_sha256):
+        snapshot = verified.manifest["snapshot"]
+        model = snapshot["model"]
+        counts = verified.summary["by_condition"]
+        configuration = snapshot["configuration"]
+        if (
+            model in pilots or model not in plan.config.values["models"]
+            or configuration["mode"] != "development" or configuration["split"] != "validation"
+            or configuration["dataset_mode"] != "image_disjoint"
+            or verified.summary["status"] != "complete"
+            or not all(counts.get(condition, {}).get("usable", 0) for condition in ("english_image", "hausa_image"))
+            or any(row["dataset_revision"] != plan.items[0].row["dataset_revision"] or row["split"] != "validation"
+                   or row["image_id"] in holdout_images or row["presented_image_id"] in holdout_images
+                   for row in verified.records)
+        ):
+            raise ValueError(f"Pilot is not eligible bilingual, image-disjoint development evidence: {path}")
+        if qwen_v1_bundle is not None and verification == "current_verifier" and (
+            snapshot["study"]["configuration_sha256"] != V2_CONFIG_SHA256
+            or snapshot["study"]["plan_sha256"] != PILOT_COHORT_SHA256
+            or snapshot["study"]["inputs"] != {"manifest": PILOT_MANIFEST_SHA256}
+        ):
+            raise ValueError("When carrying Qwen v1 forward, the other pilot journals must come from the frozen v2 plan")
+        runtime = plan.config.runtime_for(model)
+        pilot_dtype = verified.execution.get("dtype", "").removeprefix("torch.")
+        if runtime["dtype"] != pilot_dtype or runtime["quantization"] != configuration_runtime(configuration, model).get("quantization"):
+            raise ValueError(f"Final configuration for {model} must explicitly match the pilot-tested dtype and quantization")
+        pilots[model] = {"run_id": verified.summary["run_id"], "seal_sha256": verified.summary["seal_sha256"],
+                         "by_condition": counts, "execution": verified.execution, "verification": verification,
+                         "original_study": snapshot["study"]}
+    if set(pilots) != set(plan.config.values["models"]):
+        raise ValueError("Approval requires a sealed, successful bilingual validation pilot for every selected checkpoint")
+    return pilots
+
+
+def configuration_runtime(configuration: dict, model: str) -> dict:
+    return configuration | configuration.get("model_runtime", {}).get(model, {})
+
+
+def approve_plan(
+    plan: Plan, output: Path, *, researcher: str, protocol_revision: str, analysis_plan: Path,
+    pilot_runs: list[Path] | None = None, decision_record: Path | None = None,
+    calibration_record: Path | None = None, qwen_v1_bundle: Path | None = None, qwen_v1_seal_sha256: str | None = None,
+    _software_fixture: bool = False,
+) -> dict:
     from .config import read_analysis_plan
 
     if plan.config.mode != "confirmatory" or not researcher.strip() or not protocol_revision.strip():
         raise ValueError("Approval needs a confirmatory plan, a researcher ID and a frozen protocol revision")
+    analysis_bytes = analysis_plan.read_bytes()
+    analysis = read_analysis_plan(analysis_plan)
+    if analysis_bytes != analysis_plan.read_bytes():
+        raise ValueError("Analysis plan changed while it was being read")
+    if not _software_fixture and (decision_record is None or not decision_record.read_text(encoding="utf-8").strip()):
+        raise ValueError("Record actual author decisions and prior-exposure review before approving the study")
+    if not _software_fixture and analysis["run_test"] and (
+        calibration_record is None or not calibration_record.read_text(encoding="utf-8").strip()
+    ):
+        raise ValueError("Significance testing requires an archived development calibration and author decision")
     approval = {
+        "schema_version": 2,
+        "evidence_kind": FIXTURE if _software_fixture else PRODUCTION,
         "researcher": researcher,
         "protocol_revision": protocol_revision,
         "approved_at": _time(),
         "study": _study_fingerprint(plan),
-        "analysis": read_analysis_plan(analysis_plan),
-        "analysis_plan_sha256": file_digest(analysis_plan),
+        "analysis": analysis,
+        "analysis_plan_sha256": sha256(analysis_bytes).hexdigest(),
+        "comparisons": confirmatory_comparisons(plan),
+        "decision_record_sha256": file_digest(decision_record) if decision_record else None,
+        "calibration_record_sha256": file_digest(calibration_record) if calibration_record else None,
+        "pilot_evidence": {} if _software_fixture else _pilot_evidence(
+            plan, pilot_runs or [], qwen_v1_bundle=qwen_v1_bundle, qwen_v1_seal_sha256=qwen_v1_seal_sha256,
+        ),
     }
-    if output.exists():
-        raise FileExistsError(f"Approval already exists at {output}")
-    _atomic_json(output, approval)
+    publish_once(output, json_document(approval))
     return approval
 
 
-def _validate_approval(plan: Plan, approval: Path | None) -> dict | None:
+def _validate_approval(plan: Plan, approval: Path | None, kind: str) -> dict | None:
     if plan.config.mode != "confirmatory":
         if approval is not None:
             raise ValueError("Approval files apply only to confirmatory runs")
         return None
     if approval is None:
         raise ValueError("Confirmatory run requires an approval file for this exact plan")
-    content = json.loads(approval.read_text(encoding="utf-8"))
+    content, digest = load_json_bytes(approval)
     if (
-        content.get("study") != _study_fingerprint(plan)
-        or not content.get("researcher")
-        or not content.get("protocol_revision")
-        or not content.get("approved_at")
-        or not content.get("analysis")
-        or not content.get("analysis_plan_sha256")
+        content.get("schema_version") != 2 or content.get("evidence_kind") != kind
+        or content.get("study") != _study_fingerprint(plan) or content.get("comparisons") != confirmatory_comparisons(plan)
+        or not content.get("researcher") or not content.get("protocol_revision") or not content.get("approved_at")
+        or not content.get("analysis") or not content.get("analysis_plan_sha256")
+        or sha256(json_document(content)).hexdigest() != digest
+        or (kind == PRODUCTION and (not content.get("decision_record_sha256")
+                                    or (content["analysis"]["run_test"] and not content.get("calibration_record_sha256"))
+                                    or set(content.get("pilot_evidence", {})) != set(plan.config.values["models"])))
     ):
         raise ValueError("Approval does not match the frozen inputs, code and checkpoints")
-    return {"sha256": file_digest(approval), "snapshot": content}
+    return {"sha256": digest, "snapshot": content}
 
 
 @contextmanager
 def _locked_directory(path: Path) -> Iterator[None]:
-    path.mkdir(parents=True, exist_ok=True)
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (path / ".lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -301,43 +394,6 @@ def _locked_directory(path: Path) -> Iterator[None]:
             yield
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
-
-
-def _append(path: Path, records: list[dict]) -> None:
-    if not records:
-        return
-    lines = "".join(canonical_json(record) + "\n" for record in records)
-    with path.open("ab") as file:
-        file.write(lines.encode("utf-8"))
-        file.flush()
-        os.fsync(file.fileno())
-
-
-def _completed(path: Path, run_id: str, planned: dict[tuple[str, str], dict]) -> set[tuple[str, str]]:
-    keys = set()
-    if not path.exists():
-        return keys
-    with path.open("r+b") as file:
-        while True:
-            offset = file.tell()
-            line = file.readline()
-            if not line:
-                break
-            if not line.endswith(b"\n"):
-                # A write interrupted before its line delimiter has no committed record.
-                file.truncate(offset)
-                file.flush()
-                os.fsync(file.fileno())
-                break
-            record = json.loads(line)
-            key = record["condition"], record["sample_id"]
-            if key in keys or key not in planned or record["run_id"] != run_id or record["status"] not in ("ok", "error"):
-                raise ValueError(f"Invalid or duplicate persisted prediction key {key}")
-            expected = planned[key]
-            if any(field not in record or record[field] != value for field, value in expected.items()):
-                raise ValueError(f"Persisted item metadata changed for {key}")
-            keys.add(key)
-    return keys
 
 
 def _git_metadata() -> dict:
@@ -365,13 +421,6 @@ def _safe_error(error: Exception) -> str:
     return re.sub(r"(https?://[^\s?]+)\?[^\s]+", r"\1?[redacted]", text)[:2000]
 
 
-def _status_count(path: Path) -> dict:
-    if not path.exists():
-        return {}
-    with path.open(encoding="utf-8") as file:
-        return dict(Counter(json.loads(line)["status"] for line in file))
-
-
 def run_experiment(
     config: RunConfig,
     output_root: Path,
@@ -384,7 +433,8 @@ def run_experiment(
     from .models import create_adapter
 
     plan = make_plan(config)
-    approval_record = _validate_approval(plan, approval)
+    kind = FIXTURE if adapter_factory is not None else PRODUCTION
+    approval_record = _validate_approval(plan, approval, kind)
     if config.mode == "confirmatory":
         from .data import load_image
 
@@ -401,7 +451,7 @@ def run_experiment(
     for key in model_keys:
         path = output_root / key
         with _locked_directory(path):
-            results.append(_run_model(plan, path, key, fingerprint, approval_record, factory))
+            results.append(_run_model(plan, path, key, fingerprint, approval_record, factory, kind))
     return results
 
 
@@ -420,88 +470,113 @@ def _memory(device: str = "auto", *, reset_peak: bool = False) -> dict:
     return cuda_memory(device, reset_peak=reset_peak)
 
 
-def _run_model(plan, path, model, fingerprint, approval_record, factory) -> dict:
+def _run_model(plan, path, model, fingerprint, approval_record, factory, kind) -> dict:
     config = plan.config
     values = config.values
     runtime = config.runtime_for(model)
     planned = {item.key: item.fields() for item in plan.items}
     snapshot = {
-        "schema_version": 1,
-        "study": fingerprint,
-        "configuration": values,
-        "model": model,
-        "approval": approval_record,
-        "runtime": _runtime_metadata(),
-        "planned": len(plan.items),
+        "schema_version": RUN_SCHEMA, "evidence_kind": kind,
+        "study": fingerprint, "configuration": values, "model": model, "approval": approval_record,
+        "runtime": _runtime_metadata(), "planned": len(planned),
         "prediction_keys_sha256": object_digest(sorted(planned)),
         "planned_record_fields": sorted(next(iter(planned.values()))),
         "planned_records_sha256": object_digest([planned[key] for key in sorted(planned)]),
     }
     run_id = object_digest(snapshot)
-    manifest_path = path / "run.json"
-    predictions = path / "predictions.jsonl"
-    events = path / "events.jsonl"
-    if manifest_path.exists():
-        saved = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if saved.get("snapshot") != snapshot or saved.get("run_id") != run_id:
+    manifest_path, predictions, events = path / "run.json", path / PREDICTIONS, path / "events.jsonl"
+    if (path / "complete.json").exists():
+        verified = verify_run(predictions, allow_fixture=kind == FIXTURE)
+        if verified.manifest["snapshot"] != snapshot:
             raise ValueError(f"Run configuration or software changed for {path}; choose a new output directory")
-    elif predictions.exists():
-        raise ValueError(f"Prediction log has no run manifest at {path}")
+        return _run_summary(path, verified.records, verified.summary, resumed=len(planned))
+
+    if manifest_path.exists():
+        saved, _ = load_json_bytes(manifest_path)
+        if saved.get("snapshot") != snapshot or saved.get("run_id") != run_id:
+            raise ValueError(f"Run configuration, software or evidence schema changed for {path}; use a new directory")
+    elif any((path / name).exists() for name in RUN_FILES if name != "run.json"):
+        raise ValueError(f"Prediction evidence has no run manifest at {path}")
     else:
-        _atomic_json(manifest_path, {"run_id": run_id, "snapshot": snapshot, "git": _git_metadata(), "started_at": _time()})
-    completed = _completed(predictions, run_id, planned)
+        publish_once(manifest_path, json_document({
+            "run_id": run_id, "snapshot": snapshot, "git": _git_metadata(), "started_at": _time(),
+        }))
+
+    _, event_tail = read_jsonl_bytes(events, recover_tail=True)
+    journal = PredictionJournal.read(predictions, run_id, snapshot, recover_tail=True)
+    for filename, tail in (("events.jsonl", event_tail), (PREDICTIONS, journal.recovered_tail)):
+        if tail:
+            _append(events, [{"time": _time(), "event": "uncommitted_tail_preserved", "file": filename, "sha256": tail}])
+    completed = set()
+    for row in journal.records:
+        key = entry_key(row)
+        if key not in planned or any(row.get(field) != value for field, value in planned[key].items()):
+            raise ValueError(f"Persisted item metadata changed for {key}")
+        completed.add(key)
     remaining = [item for item in plan.items if item.key not in completed]
     common = {
-        "run_id": run_id,
-        "run_mode": config.mode,
-        "model": model,
+        "run_id": run_id, "run_mode": config.mode, "model": model, "evidence_kind": kind,
         "checkpoint": fingerprint["checkpoints"][model]["id"],
         "model_revision": fingerprint["checkpoints"][model]["revision"],
-        "manifest_sha256": plan.inputs["manifest"],
-        "approval_sha256": approval_record["sha256"] if approval_record else None,
+        "manifest_sha256": plan.inputs["manifest"], "approval_sha256": approval_record["sha256"] if approval_record else None,
         "prompt_version": PROMPT_VERSION,
     }
-    summary = {"model": model, "run_id": run_id, "path": str(path), "planned": len(plan.items), "resumed": len(completed)}
-    if not remaining:
-        return summary | {"status": "complete", "predictions": _status_count(predictions)}
+    if remaining:
+        adapter = None
+        try:
+            _seed_runtime(values["seed"])
+            adapter = factory(model, device=runtime["device"], dtype=runtime["dtype"], quantization=runtime["quantization"])
+            adapter.load()
+            resolved = {
+                key: str(getattr(adapter, key))
+                for key in ("device", "dtype", "quantization") if getattr(adapter, key, None) is not None
+            }
+            execution = resolved | {"accelerator": _accelerator_identity()}
+            execution_path = path / "execution.json"
+            if execution_path.exists():
+                saved_execution, _ = load_json_bytes(execution_path)
+                if saved_execution != execution:
+                    raise ValueError(f"Resolved hardware or model execution settings changed for {path}")
+            else:
+                publish_once(execution_path, json_document(execution))
+            _append(events, [{"time": _time(), "event": "model_loaded", "execution": execution,
+                              "memory": _memory(resolved.get("device", "auto"))}])
+            common |= {"execution": execution}
+        except Exception as exc:
+            _append(events, [{"time": _time(), "event": "model_load_error", "error_type": type(exc).__name__,
+                              "error": _safe_error(exc)}])
+            if adapter is not None:
+                adapter.close()
+            return _run_summary(path, journal.records, {
+                "model": model, "run_id": run_id, "status": "load_error", "error": _safe_error(exc),
+                "by_condition": counts_by_condition(journal.records),
+            }, planned=len(planned), resumed=len(completed))
 
-    adapter = None
-    try:
-        _seed_runtime(values["seed"])
-        adapter = factory(model, device=runtime["device"], dtype=runtime["dtype"], quantization=runtime["quantization"])
-        adapter.load()
-        resolved = {
-            key: str(getattr(adapter, key))
-            for key in ("device", "dtype", "quantization") if getattr(adapter, key, None) is not None
-        }
-        execution = resolved | {"accelerator": _accelerator_identity()}
-        execution_path = path / "execution.json"
-        if execution_path.exists():
-            if json.loads(execution_path.read_text(encoding="utf-8")) != execution:
-                raise ValueError(f"Resolved hardware or model execution settings changed for {path}")
-        else:
-            _atomic_json(execution_path, execution)
-        _append(events, [{"time": _time(), "event": "model_loaded", "execution": execution, "memory": _memory(resolved.get("device", "auto"))}])
-        common |= {"execution": execution}
-    except Exception as exc:
-        _append(events, [{"time": _time(), "event": "model_load_error", "error_type": type(exc).__name__, "error": _safe_error(exc)}])
-        if adapter is not None:
+        try:
+            batch_size = runtime["batch_size"]
+            for start in range(0, len(remaining), batch_size):
+                _execute_batch(adapter, remaining[start:start + batch_size], plan, common, journal, events)
+        finally:
             adapter.close()
-        return summary | {"status": "load_error", "error": _safe_error(exc), "predictions": _status_count(predictions)}
-
-    try:
-        batch_size = runtime["batch_size"]
-        for start in range(0, len(remaining), batch_size):
-            batch = remaining[start:start + batch_size]
-            _execute_batch(adapter, batch, plan, common, predictions, events)
-    finally:
-        adapter.close()
-    final = _completed(predictions, run_id, planned)
-    if len(final) != len(plan.items):
+    if len(journal.records) != len(planned):
         raise RuntimeError("Run ended with missing prediction keys")
-    counts = _status_count(predictions)
-    _append(events, [{"time": _time(), "event": "run_completed", "prediction_status": counts}])
-    return summary | {"status": "complete", "predictions": counts}
+    counts = counts_by_condition(journal.records)
+    event_rows, _ = read_jsonl_bytes(events)
+    if not event_rows or event_rows[-1].get("event") != "run_completed":
+        _append(events, [{"time": _time(), "event": "run_completed", "counts_by_condition": counts}])
+    seal = {
+        "schema_version": SEAL_SCHEMA, "run_id": run_id, "evidence_kind": kind,
+        "file_sha256": {name: file_digest(path / name) for name in RUN_FILES},
+        "terminal_records": len(journal.records), "counts_by_condition": counts, "status": expected_status(counts),
+    }
+    publish_once(path / "complete.json", json_document(seal))
+    verified = verify_run(predictions, allow_fixture=kind == FIXTURE)
+    return _run_summary(path, verified.records, verified.summary, resumed=len(completed))
+
+
+def _run_summary(path, records, summary, *, resumed, planned=None):
+    return summary | {"path": str(path), "planned": len(records) if planned is None else planned,
+                      "resumed": resumed, "predictions": dict(Counter(row["status"] for row in records))}
 
 
 def _accelerator_identity() -> dict:
@@ -522,7 +597,7 @@ def _is_oom(exc: Exception) -> bool:
     return "outofmemory" in type(exc).__name__.casefold() or "out of memory" in message or "mps backend out of memory" in message
 
 
-def _execute_batch(adapter, batch, plan, common, predictions, events) -> None:
+def _execute_batch(adapter, batch, plan, common, journal, events) -> None:
     from time import perf_counter
 
     from . import data
@@ -544,7 +619,7 @@ def _execute_batch(adapter, batch, plan, common, predictions, events) -> None:
             failures.append(_failure(item, common, exc, "input_error"))
             continue
         ready.append((item, InferenceInput(prompt_for(item.question, item.requested_language, image is not None), image)))
-    _append(predictions, failures)
+    journal.append(failures)
     if not ready:
         return
 
@@ -584,10 +659,10 @@ def _execute_batch(adapter, batch, plan, common, predictions, events) -> None:
             _append(events, [{"time": _time(), "event": "oom_split_retry", "batch_size": len(ready), "error": error}])
             retry_items = [item for item, _ in ready]
             middle = len(retry_items) // 2
-            _execute_batch(adapter, retry_items[:middle], plan, common, predictions, events)
-            _execute_batch(adapter, retry_items[middle:], plan, common, predictions, events)
+            _execute_batch(adapter, retry_items[:middle], plan, common, journal, events)
+            _execute_batch(adapter, retry_items[middle:], plan, common, journal, events)
         else:
-            _append(predictions, [
+            journal.append([
                 item.fields() | common | {
                     "status": "error", "stage": "out_of_memory" if is_oom else "generation_error",
                     "error_type": failure_type, "error": error, "answer": None, "raw_output": None,
@@ -598,20 +673,21 @@ def _execute_batch(adapter, batch, plan, common, predictions, events) -> None:
         return
     memory = _memory(memory_device)
     elapsed = perf_counter() - start
-    _append(predictions, [
-        item.fields() | common | {
-            "status": "ok",
-            "raw_output": result.raw_output,
-            "answer": result.answer,
-            "generated_tokens": result.generated_tokens,
-            "finish_reason": result.finish_reason,
-            "batch_elapsed_seconds": elapsed,
-            "effective_batch_size": len(ready),
-            "memory": memory,
-            "timestamp": _time(),
+    records = []
+    for (item, _), result in zip(ready, outputs, strict=True):
+        row = item.fields() | common | {
+            "status": "ok", "raw_output": result.raw_output, "extraction": result.extraction,
+            "answer": result.answer, "generated_tokens": result.generated_tokens, "finish_reason": result.finish_reason,
+            "batch_elapsed_seconds": elapsed, "effective_batch_size": len(ready), "memory": memory, "timestamp": _time(),
         }
-        for (item, _), result in zip(ready, outputs, strict=True)
-    ])
+        try:
+            if result.answer != replay_answer(row, fixture=common["evidence_kind"] == FIXTURE):
+                raise ValueError("Adapter answer differs from replay of archived raw generation")
+        except (TypeError, ValueError, KeyError) as exc:
+            row.update(status="error", answer=None, stage="extraction_error",
+                       error_type=type(exc).__name__, error=_safe_error(exc))
+        records.append(row)
+    journal.append(records)
 
 
 def _failure(item: Item, common: dict, exc: Exception, stage: str) -> dict:

@@ -68,6 +68,7 @@ class _ChatTokenizer:
 
 
 class InternVLAdapter(ModelAdapter):
+    model_key = "internvl"
     _default_system_message: str
 
     def _load_checkpoint(self, transformers: Any, quantization_args: dict[str, Any]) -> tuple[Any, Any]:
@@ -107,8 +108,8 @@ class InternVLAdapter(ModelAdapter):
                 pixels = None if item.image is None else self._pixels(item.image, max_tiles)
                 tokenizer = _ChatTokenizer(self._processor)
                 run_settings = settings.copy()
-                answer = self._model.chat(tokenizer, pixels, item.prompt, run_settings, history=None)
-                if not isinstance(answer, str) or tokenizer.generated_ids is None:
+                response = self._model.chat(tokenizer, pixels, item.prompt, run_settings, history=None)
+                if not isinstance(response, str) or tokenizer.generated_ids is None:
                     raise RuntimeError("InternVL chat did not return text and continuation tokens")
                 count, finish = completion_span(
                     tokenizer.generated_ids, run_settings.get("eos_token_id"), settings["max_new_tokens"],
@@ -116,9 +117,7 @@ class InternVLAdapter(ModelAdapter):
                 raw = self._processor.decode(
                     tokenizer.generated_ids[:count], skip_special_tokens=False, clean_up_tokenization_spaces=False,
                 )
-                if thinking or answer.lstrip().startswith("<think>") or "</think>" in answer:
-                    answer = answer.partition("</think>")[2]
-                results.append(InferenceOutput(raw, answer.strip(), count, finish))
+                results.append(self._answer_output(raw, count, finish, thinking=thinking))
         finally:
             self._model.system_message = self._default_system_message
         return results

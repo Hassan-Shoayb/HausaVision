@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from hausavision import cli
 from hausavision.cli import main
-from hausavision.config import read_config
+from hausavision.config import canonical_json, file_digest, object_digest, read_config
 from hausavision.data import MANIFEST_VERSION
 from hausavision.evaluation import read_jsonl
+from hausavision.evidence import verify_run
 from hausavision.experiment import approve_plan, make_plan, run_experiment
 from hausavision.models import InferenceOutput
 from hausavision.release import REVISION, image_identity
@@ -86,7 +88,13 @@ class SyntheticAdapter:
         self.closed = True
 
 
-def test_controls_resume_and_exports(synthetic_study, tmp_path):
+def expose_fixtures_only_in_test(monkeypatch):
+    original = cli._predictions
+    monkeypatch.setattr(cli, "_predictions",
+                        lambda paths, *, confirmatory: original(paths, confirmatory=confirmatory, _allow_fixture=True))
+
+
+def test_controls_resume_and_exports(synthetic_study, tmp_path, monkeypatch):
     config, _ = synthetic_study()
     plan = make_plan(config)
     assert len(plan.items) == 12
@@ -108,9 +116,23 @@ def test_controls_resume_and_exports(synthetic_study, tmp_path):
     assert records[0]["predictions"] == {"ok": 12}
     assert resumed.calls == 10 and resumed.closed
     assert len({(row["condition"], row["sample_id"]) for row in read_jsonl(prediction_path)}) == 12
+    assert main(["evaluate", str(prediction_path), "--output", str(tmp_path / "scientific")]) == 2
+    recovery = list((prediction_path.parent / "recovery").glob("predictions.jsonl.*.partial"))
+    assert [path.read_bytes() for path in recovery] == [b'{"interrupted":']
+    assert verify_run(prediction_path, allow_fixture=True).summary["evidence_kind"] == "software_fixture"
+    expose_fixtures_only_in_test(monkeypatch)
     assert main(["evaluate", str(prediction_path), "--output", str(tmp_path / "scores")]) == 0
     assert (tmp_path / "scores" / "scores.csv").is_file()
-    assert main(["figures", str(prediction_path), "--output", str(tmp_path / "figures"), "--replicates", "200"]) == 0
+    assert (tmp_path / "scores" / "artifact_manifest.json").is_file()
+    assert main(["evaluate", str(prediction_path), "--output", str(tmp_path / "scores")]) == 2
+    verified = read_jsonl(prediction_path)[0]
+    example_ids = tmp_path / "examples.json"
+    example_ids.write_text(json.dumps([verified["prediction_id"]]), encoding="utf-8")
+    assert main(["figures", str(prediction_path), "--output", str(tmp_path / "figures"), "--replicates", "200",
+                 "--example-ids", str(example_ids), "--dataset-manifest", str(config.file("manifest"))]) == 0
+    artifact = tmp_path / "figures" / "private_qualitative_examples.json"
+    assert json.loads(artifact.read_text())["examples"][0]["prediction_id"] == verified["prediction_id"]
+    assert artifact.stat().st_mode & 0o777 == 0o600
     for extension in ("pdf", "svg", "png", "tex"):
         assert list((tmp_path / "figures").glob(f"*.{extension}"))
 
@@ -125,7 +147,7 @@ def test_oom_retries_one_item_without_changing_decoding(synthetic_study, tmp_pat
     assert any(event["event"] == "oom_split_retry" for event in read_jsonl(tmp_path / "runs/qwen/events.jsonl"))
 
 
-def test_confirmatory_requires_and_binds_approval(synthetic_study, tmp_path):
+def test_confirmatory_requires_and_binds_approval(synthetic_study, tmp_path, monkeypatch):
     config, _ = synthetic_study(mode="confirmatory", split="test", conditions=["english_image", "hausa_image"])
     output = tmp_path / "runs"
     with pytest.raises(ValueError, match="requires an approval"):
@@ -134,8 +156,9 @@ def test_confirmatory_requires_and_binds_approval(synthetic_study, tmp_path):
     regulation.write_text("schema_version=1\nreplicates=200\nseed=42\nmin_clusters=2\nrun_test=false\n", encoding="utf-8")
     approval = tmp_path / "approval.json"
     approve_plan(make_plan(config), approval, researcher="synthetic-test-reviewer",
-                 protocol_revision="software-test-only", analysis_plan=regulation)
+                 protocol_revision="software-test-only", analysis_plan=regulation, _software_fixture=True)
     assert run_experiment(config, output, approval=approval, adapter_factory=lambda *_, **__: SyntheticAdapter())[0]["status"] == "complete"
+    expose_fixtures_only_in_test(monkeypatch)
     assert main(["analyze", str(output / "qwen/predictions.jsonl"), "--confirmatory",
                  "--output", str(tmp_path / "analysis")]) == 0
     prediction_path = output / "qwen/predictions.jsonl"
@@ -144,15 +167,15 @@ def test_confirmatory_requires_and_binds_approval(synthetic_study, tmp_path):
     altered[0]["reference"] = "altered after approval"
     prediction_path.write_text("".join(json.dumps(row) + "\n" for row in altered), encoding="utf-8")
     assert main(["analyze", str(prediction_path), "--confirmatory", "--output", str(tmp_path / "altered")]) == 2
-    with pytest.raises(ValueError, match="metadata changed"):
-        run_experiment(config, output, approval=approval)
+    with pytest.raises(ValueError, match="Sealed file checksum"):
+        run_experiment(config, output, approval=approval, adapter_factory=lambda *_, **__: SyntheticAdapter())
     prediction_path.write_text(original_log, encoding="utf-8")
     (tmp_path / "1.png").write_bytes(b"synthetic damaged image")
     with pytest.raises(ValueError, match="image file SHA-256 mismatch"):
-        run_experiment(config, output, approval=approval)
+        run_experiment(config, output, approval=approval, adapter_factory=lambda *_, **__: SyntheticAdapter())
     config.path.write_text(config.path.read_text(encoding="utf-8") + "\nseed=17\n", encoding="utf-8")
     with pytest.raises(ValueError, match="does not match"):
-        run_experiment(read_config(config.path), output, approval=approval)
+        run_experiment(read_config(config.path), output, approval=approval, adapter_factory=lambda *_, **__: SyntheticAdapter())
 
 
 def test_image_disjoint_config_rejects_actual_overlap(synthetic_study):
@@ -162,3 +185,105 @@ def test_image_disjoint_config_rejects_actual_overlap(synthetic_study):
     config.file("manifest").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
     with pytest.raises(ValueError, match="cross-split"):
         make_plan(config)
+
+
+def test_confirmatory_rejects_edited_extracted_answer(synthetic_study, tmp_path, monkeypatch):
+    """An edited answer fails the seal and also fails an independent raw-output replay."""
+    config, _ = synthetic_study(mode="confirmatory", split="test", conditions=["english_image", "hausa_image"])
+    regulation = tmp_path / "statistics.toml"
+    regulation.write_text("schema_version=1\nreplicates=200\nseed=42\nmin_clusters=2\nrun_test=false\n", encoding="utf-8")
+    approval = tmp_path / "approval.json"
+    approve_plan(make_plan(config), approval, researcher="software-fixture", protocol_revision="fixture-only",
+                 analysis_plan=regulation, _software_fixture=True)
+    output = tmp_path / "runs"
+    run_experiment(config, output, approval=approval, adapter_factory=lambda *_, **__: SyntheticAdapter())
+    prediction_path = output / "qwen/predictions.jsonl"
+    verified = verify_run(prediction_path, allow_fixture=True)
+    altered = verified.records
+    original_raw = altered[0]["raw_output"]
+    altered[0]["answer"] = "A different answer"
+    assert altered[0]["raw_output"] == original_raw
+    prediction_path.write_text("".join(canonical_json(row) + "\n" for row in altered), encoding="utf-8")
+    expose_fixtures_only_in_test(monkeypatch)
+    assert main(["analyze", str(prediction_path), "--confirmatory", "--output", str(tmp_path / "analysis")]) == 2
+
+    # Even regenerating the internal chain and seal does not make the forged extraction valid.
+    previous = None
+    for row in altered:
+        row["previous_record_sha256"] = previous
+        row.pop("record_sha256")
+        row["record_sha256"] = previous = object_digest(row)
+    prediction_path.write_text("".join(canonical_json(row) + "\n" for row in altered), encoding="utf-8")
+    seal_path = prediction_path.with_name("complete.json")
+    seal = json.loads(seal_path.read_text())
+    seal["file_sha256"]["predictions.jsonl"] = file_digest(prediction_path)
+    seal_path.write_text(json.dumps(seal), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not replay"):
+        verify_run(prediction_path, allow_fixture=True)
+    with pytest.raises(ValueError, match="independently recorded"):
+        verify_run(prediction_path, allow_fixture=True, seal_sha256=verified.summary["seal_sha256"])
+
+
+def test_zero_usable_terminal_rows_are_not_a_successful_run(synthetic_study, tmp_path):
+    config, _ = synthetic_study(conditions=["english_image"])
+
+    class BrokenAdapter(SyntheticAdapter):
+        def generate(self, items, **kwargs):
+            raise RuntimeError("synthetic inference failure")
+
+    result = run_experiment(config, tmp_path / "run", adapter_factory=lambda *_, **__: BrokenAdapter())[0]
+    assert result["status"] == "no_usable_predictions"
+    assert result["by_condition"]["english_image"]["error"] == 3
+    assert (tmp_path / "run/qwen/complete.json").is_file()
+
+
+def test_successful_resume_never_rewrites_sealed_files(synthetic_study, tmp_path):
+    config, _ = synthetic_study(conditions=["english_image"])
+    path = tmp_path / "runs"
+    run_experiment(config, path, adapter_factory=lambda *_, **__: SyntheticAdapter())
+    files = {file: file.read_bytes() for file in (path / "qwen").iterdir() if file.suffix in {".json", ".jsonl"}}
+
+    def unavailable(*args, **kwargs):
+        pytest.fail("A sealed run must not load an adapter")
+
+    result = run_experiment(config, path, adapter_factory=unavailable)[0]
+    assert result["resumed"] == 3
+    assert all(file.read_bytes() == value for file, value in files.items())
+
+
+def test_source_drift_fails_even_with_intact_archive(synthetic_study, tmp_path, monkeypatch):
+    config, _ = synthetic_study(conditions=["english_image"])
+    run_experiment(config, tmp_path / "runs", adapter_factory=lambda *_, **__: SyntheticAdapter())
+    path = tmp_path / "runs/qwen/predictions.jsonl"
+    monkeypatch.setattr("hausavision.experiment._source_digest", lambda: "different")
+    with pytest.raises(ValueError, match="source differ"):
+        verify_run(path, allow_fixture=True)
+
+
+def test_author_gate_rejects_a_sealed_software_pilot(synthetic_study, tmp_path):
+    pilot, _ = synthetic_study(conditions=["english_image", "hausa_image"])
+    run_experiment(pilot, tmp_path / "pilot", adapter_factory=lambda *_, **__: SyntheticAdapter())
+    candidate, _ = synthetic_study(mode="confirmatory", split="test", conditions=["english_image", "hausa_image"])
+    analysis = tmp_path / "candidate-analysis.toml"
+    analysis.write_text("schema_version=1\nreplicates=200\nseed=2\nmin_clusters=2\nrun_test=false\n", encoding="utf-8")
+    decision = tmp_path / "software-fixture-decision.txt"
+    decision.write_text("Synthetic fixture only.", encoding="utf-8")
+    output = tmp_path / "approval.json"
+    with pytest.raises(ValueError, match="fixture"):
+        approve_plan(make_plan(candidate), output, researcher="fixture", protocol_revision="fixture",
+                     analysis_plan=analysis, decision_record=decision,
+                     pilot_runs=[tmp_path / "pilot/qwen/predictions.jsonl"])
+    assert not output.exists()
+
+
+def test_significance_requires_calibration_record(synthetic_study, tmp_path):
+    candidate, _ = synthetic_study(mode="confirmatory", split="test", conditions=["english_image", "hausa_image"])
+    analysis = tmp_path / "candidate-analysis.toml"
+    analysis.write_text("schema_version=1\nreplicates=200\nseed=2\nmin_clusters=2\nrun_test=true\n", encoding="utf-8")
+    decision = tmp_path / "software-fixture-decision.txt"
+    decision.write_text("Synthetic fixture only.", encoding="utf-8")
+    output = tmp_path / "approval.json"
+    with pytest.raises(ValueError, match="calibration"):
+        approve_plan(make_plan(candidate), output, researcher="fixture", protocol_revision="fixture",
+                     analysis_plan=analysis, decision_record=decision)
+    assert not output.exists()

@@ -27,6 +27,7 @@ NOTEBOOKS = (
     "10_error_analysis",
     "11_publication_figures",
     "12_end_to_end_pipeline",
+    "13_gpu_bilingual_pilot",
 )
 
 
@@ -40,6 +41,7 @@ def main() -> int:
     if args.execute is not None:
         os.environ.pop("HAUSAVISION_RUN_MODELS", None)
         os.environ.pop("HAUSAVISION_PREPARE", None)
+        os.environ.pop("HAUSAVISION_PILOT_SETUP", None)
         args.execute.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as temporary:
         return _check(args.only or NOTEBOOKS, root, args.execute, Path(temporary))

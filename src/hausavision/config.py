@@ -28,6 +28,7 @@ RUNTIME_OPTIONS = {
     "dtype": {"auto", "float32", "float16", "bfloat16"},
     "quantization": {None, "4bit", "8bit"},
 }
+SEMANTIC_REVIEW_DESIGNS = ("descriptive", "full_census", "probability_sample")
 
 
 def _valid_runtime_value(key: str, value: Any) -> bool:
@@ -183,8 +184,8 @@ def read_analysis_plan(path: Path) -> dict:
     with path.open("rb") as file:
         plan = tomllib.load(file)
     fields = {"schema_version", "replicates", "seed", "min_clusters", "run_test"}
-    if not fields <= plan.keys() or plan.keys() - fields - {"semantic_margin"}:
-        raise ValueError("Analysis plan must set schema_version, replicates, seed, min_clusters, run_test and optional semantic_margin")
+    if not fields <= plan.keys() or plan.keys() - fields - {"semantic_margin", "semantic_review"}:
+        raise ValueError("Analysis plan has missing or unknown fields")
     if type(plan["schema_version"]) is not int or plan["schema_version"] != 1:
         raise ValueError("Expected analysis plan schema version 1")
     for key, lower in (("replicates", 200), ("seed", 0), ("min_clusters", 2)):
@@ -194,4 +195,8 @@ def read_analysis_plan(path: Path) -> dict:
         raise ValueError("run_test must be boolean")
     if "semantic_margin" in plan and (type(plan["semantic_margin"]) not in (float, int) or not 0 < plan["semantic_margin"] < 1):
         raise ValueError("semantic_margin must be a proportion strictly between zero and one")
+    if plan.get("semantic_review", "descriptive") not in SEMANTIC_REVIEW_DESIGNS:
+        raise ValueError(f"semantic_review must be one of {SEMANTIC_REVIEW_DESIGNS}")
+    if plan["run_test"] and "semantic_margin" in plan and plan.get("semantic_review") != "full_census":
+        raise ValueError("An RQ3 margin test requires the full_census review design")
     return plan

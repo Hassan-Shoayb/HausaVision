@@ -49,4 +49,6 @@ For RQ1–RQ2, operational normalized exact match is one only when execution pro
 
 ## Decisions and execution gates
 
+The currently selected checkpoints are Qwen3.5-4B, Gemma 4 E2B instruction-tuned, and InternVL3.5-4B Instruct. The development amendment records the memory-based Gemma replacement. Checkpoint capacity, native image token budgets, architecture and training data differ, so the paired contrasts describe these checkpoint protocols. [Development amendment](PROTOCOL_AMENDMENT_GEMMA_E2B.md) · [Pinned model verification](model-verification.md)
+
 The principal researcher needs to approve the sampling population, practically relevant effects, minimum informative cluster counts, the human scoring and agreement plan, annotation staffing and consent, redistribution terms, checkpoint comparability, and the confirmatory test. Establish the expected cohorts and an immutable prediction manifest before opening final inference. Validate each checkpoint and manually inspect prompt formatting and extraction on a development-only GPU pilot. Complete independent annotation and adjudication before scoring variants. Generate manuscript claims from reproducible prediction, scoring, and analysis artifacts after those gates are complete.

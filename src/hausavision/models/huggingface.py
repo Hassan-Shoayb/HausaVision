@@ -50,25 +50,28 @@ class NativeMultimodalAdapter(ModelAdapter):
                 enable_thinking=thinking,
                 processor_kwargs=processor_settings,
             ).to(device=self.device, dtype=self.dtype)
+            if has_image and self.model_key == "gemma":
+                for field in ("pixel_values", "image_position_ids"):
+                    tensor = inputs.get(field)
+                    if tensor is None or tensor.numel() == 0:
+                        raise ValueError(f"Gemma image prompt produced no {field}; aborting multimodal generation")
             prompt_tensor = inputs["input_ids"]
             generated = self._model.generate(**inputs, **settings)
             end_tokens = self._model.generation_config.eos_token_id
-            for index, row in enumerate(generated[:, prompt_tensor.shape[-1]:].tolist()):
+            for row in generated[:, prompt_tensor.shape[-1]:].tolist():
                 count, finish = completion_span(row, end_tokens, settings["max_new_tokens"])
                 ids = row[:count]
                 raw = self._processor.decode(ids, skip_special_tokens=False, clean_up_tokenization_spaces=False)
-                answer = self._get_answer(ids, raw, prompt_tensor[index], thinking) if ids else ""
-                outputs.append(InferenceOutput(raw, answer, count, finish))
+                outputs.append(self._answer_output(raw, count, finish, thinking=thinking))
         return outputs
 
     def _image_settings(self, options: dict[str, Any]) -> dict[str, Any]:
         raise NotImplementedError
 
-    def _get_answer(self, token_ids: list[int], raw: str, prefix: Any, thinking: bool) -> str:
-        raise NotImplementedError
-
 
 class QwenAdapter(NativeMultimodalAdapter):
+    model_key = "qwen"
+
     def _image_settings(self, options: dict[str, Any]) -> dict[str, Any]:
         max_pixels = options.pop("max_pixels", None)
         if max_pixels is None:
@@ -77,20 +80,10 @@ class QwenAdapter(NativeMultimodalAdapter):
             raise ValueError("Qwen max_pixels must be an integer of at least the pinned processor minimum 65536")
         return {"size": {"shortest_edge": 65_536, "longest_edge": max_pixels}}
 
-    def _get_answer(self, token_ids: list[int], raw: str, prefix: Any, thinking: bool) -> str:
-        # The reasoning-enabled template supplies the opening token before generation.
-        text = self._processor.decode(token_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)
-        if thinking or raw.lstrip().startswith("<think>") or "</think>" in raw:
-            if "</think>" in text:
-                return text.split("</think>", 1)[1].strip()
-            if "</think>" in raw:
-                end = raw.split("</think>", 1)[1]
-                return end.removesuffix("<|im_end|>").removesuffix("<|endoftext|>").strip()
-            return ""
-        return text.strip()
-
 
 class GemmaAdapter(NativeMultimodalAdapter):
+    model_key = "gemma"
+
     def _image_settings(self, options: dict[str, Any]) -> dict[str, Any]:
         budget = options.pop("max_soft_tokens", None)
         if budget is None:
@@ -98,16 +91,3 @@ class GemmaAdapter(NativeMultimodalAdapter):
         if isinstance(budget, bool) or not isinstance(budget, int) or budget not in {70, 140, 280, 560, 1120}:
             raise ValueError("Gemma max_soft_tokens must be one of 70, 140, 280, 560 or 1120")
         return {"max_soft_tokens": budget}
-
-    def _get_answer(self, token_ids: list[int], raw: str, prefix: Any, thinking: bool) -> str:
-        if raw.lstrip().startswith("<|channel>thought") and "<channel|>" not in raw:
-            return ""
-        parsed = self._processor.parse_response(raw, prefix=prefix)
-        if not isinstance(parsed, dict):
-            raise RuntimeError("Gemma response parser did not return one assistant message")
-        answer = parsed.get("content")
-        if answer is None:
-            return ""
-        if not isinstance(answer, str):
-            raise RuntimeError("Gemma assistant content is not text")
-        return answer.strip()

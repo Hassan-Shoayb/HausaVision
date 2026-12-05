@@ -14,6 +14,48 @@ CRITERIA = dict.fromkeys(ann.CRITERIA, True)
 
 
 class AnnotationTests(unittest.TestCase):
+    def test_rejects_copied_duplicate_and_invalid_hooked_forms(self):
+        ledger = ann.new_store()
+        source = {**ROW, "ques_ha": "Ƙwai ɗaya?", "ques_en": "One egg?"}
+        def draft(question, kind="paraphrase", key="fixture"):
+            return ann.add_candidate(ledger, source, candidate_id=key, variant_type=kind, question=question,
+                                     author_id="drafter", origin="human")
+
+        with self.assertRaisesRegex(ValueError, "must change"):
+            draft("  ƙWAI ɗaya!! ")
+        with self.assertRaisesRegex(ValueError, "copies the English"):
+            draft("ONE EGG?")
+        with self.assertRaisesRegex(ValueError, "must isolate"):
+            draft("Kwai uku?", "hooked_letter")
+        draft("Kwai ɗaya?", "hooked_letter")
+        with self.assertRaisesRegex(ValueError, "duplicate candidate"):
+            draft("kwai ɗaya.", "orthographic", "second")
+        with self.assertRaisesRegex(ValueError, "previous wording"):
+            draft("kwai ɗaya.", "hooked_letter")
+
+    def test_role_conflicts_follow_candidate_lineage(self):
+        ledger = ann.new_store()
+        first = ann.add_candidate(ledger, ROW, candidate_id="fixture", variant_type="paraphrase", question="test version one",
+                                  author_id="first-drafter", origin="human")
+        for reviewer in ("reviewer-a", "reviewer-b"):
+            ann.add_review(ledger, variant_id=first["variant_id"], reviewer_id=reviewer, judgments=CRITERIA, notes="synthetic")
+        ann.add_adjudication(ledger, variant_id=first["variant_id"], adjudicator_id="adjudicator", approved=False,
+                            rationale="synthetic")
+        with self.assertRaisesRegex(ValueError, "cannot draft revisions"):
+            ann.add_candidate(ledger, ROW, candidate_id="fixture", variant_type="paraphrase", question="test version two",
+                              author_id="REVIEWER-A", origin="human")
+        second = ann.add_candidate(ledger, ROW, candidate_id="fixture", variant_type="paraphrase", question="test version two",
+                                   author_id="second-drafter", origin="human")
+        for actor, reason in (("FIRST-DRAFTER", "authors cannot"), ("ADJUDICATOR", "adjudicators cannot")):
+            with self.assertRaisesRegex(ValueError, reason):
+                ann.add_review(ledger, variant_id=second["variant_id"], reviewer_id=actor, judgments=CRITERIA, notes="synthetic")
+        for reviewer in ("next-a", "next-b"):
+            ann.add_review(ledger, variant_id=second["variant_id"], reviewer_id=reviewer, judgments=CRITERIA, notes="synthetic")
+        with self.assertRaisesRegex(ValueError, "separate adjudicator"):
+            ann.add_adjudication(ledger, variant_id=second["variant_id"], adjudicator_id="reviewer-a", approved=True,
+                                 rationale="synthetic")
+        self.assertEqual(ann.validate_store(ledger, [ROW]), ledger)
+
     def test_only_latest_adjudicated_revision_can_enter_evaluation(self):
         ledger = ann.new_store()
         entry = ann.add_candidate(ledger, ROW, candidate_id="fixture", variant_type="paraphrase",

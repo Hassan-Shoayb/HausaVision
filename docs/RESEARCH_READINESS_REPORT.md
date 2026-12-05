@@ -239,3 +239,11 @@ The paper is a usable methods scaffold. The Results and Conclusion sections expl
 3. Agree on the analysis/rating plan and authorize three small, development-only full-model pilots. Verify settings, parser behavior, OOM/failure rates, and statistical design on those pilots.
 4. Materialize and independently adjudicate the Hausa variant benchmark. Freeze the human reviewer sampling and decision bundle. Execute the approved final model matrix once the gates are satisfied.
 5. Recompute all outcomes from immutable raw logs with the frozen analyzer. Reconcile every table and figure to the run IDs, sample counts and ratings before drafting findings or assessing submission readiness.
+
+## Remediation update · 5 December 2026
+
+This update preserves the historical audit and evidence inventory above. The append-only journals and run seals now bind raw continuations, deterministic extraction, prediction identity, checkpoint, planned inputs and verifier source. Blinded review joins now bind the exact prediction and blind task bundle. The RQ3 inferential path gates on the frozen reviewer census, and author approval requires sealed bilingual development pilots, an exposure/decision record, and a calibration record if tests are enabled. [Remediation report](REMEDIATION_REPORT.md) · [Protocol approval draft](PROTOCOL_APPROVAL.md)
+
+The revised development pilot plans 16 image prompts per checkpoint. A private human-annotation pilot contains 24 unfilled assignments across 12 validation images. The remediation stage produced no production prediction or adjudicated benchmark evidence. **Verdict C still applies.** The experiment matrix records the subsequent verified Qwen development pilot and the remaining empirical work. [Current experiment matrix](EXPERIMENT_PROGRESS.md) · [GPU guide](GPU_EXECUTION_GUIDE.md) · [Human annotation guide](HUMAN_ANNOTATION_GUIDE.md)
+
+The principal researcher subsequently selected Gemma 4 E2B instruction-tuned in place of E4B due to the reported development GPU memory limitation. The audit table above documents the original checkpoint selection. [Development amendment](PROTOCOL_AMENDMENT_GEMMA_E2B.md)
