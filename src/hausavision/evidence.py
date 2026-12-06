@@ -251,10 +251,14 @@ def verify_run(predictions: Path, *, seal_sha256: str | None = None, allow_fixtu
         raise ValueError("Software fixture or unknown evidence kind cannot enter scientific analysis")
     study, model = snapshot["study"], snapshot["model"]
     spec = SPECS[model]
-    if study["source_sha256"] != _source_digest():
-        raise ValueError("Current evidence verifier and extractor source differ from the recorded run source")
     if study["checkpoints"][model] != {"id": spec.checkpoint, "revision": spec.revision}:
         raise ValueError("Checkpoint does not match the pinned model registry")
+    if study["source_sha256"] != _source_digest():
+        from .pilot_revision import archived_v2_snapshot, verify_pilot_v2_archive
+
+        if kind == PRODUCTION and archived_v2_snapshot(snapshot):
+            return verify_pilot_v2_archive(predictions, seal_digest, snapshot)
+        raise ValueError("Current evidence verifier and extractor source differ from the recorded run source")
     configuration = snapshot["configuration"]
     if object_digest(configuration) != study["configuration_effective_sha256"]:
         raise ValueError("Run configuration does not match its recorded configuration fingerprint")

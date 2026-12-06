@@ -178,6 +178,7 @@ def make_plan(config: RunConfig) -> Plan:
         variants = [
             variant for variant in annotations.load_approved_variants(
                 variant_path, rows, confirmatory_manifest_sha256=inputs["manifest"] if config.mode == "confirmatory" else None,
+                review_protocol=values.get("variant_review"),
             )
             if variant["qa_id"] in selected_ids and (types is None or variant["variant_type"] in types)
         ]
@@ -272,7 +273,11 @@ def confirmatory_comparisons(plan: Plan) -> list[dict]:
     available = {canonical_variant(item.variant["variant_type"]) for item in plan.items if item.variant}
     if declared - available:
         raise ValueError(f"No approved eligible variants for primary types {sorted(declared - available)}")
-    return [dict(row) for row in DEFAULT_COMPARISONS if row.get("variant_type") in declared | {None}]
+    comparisons = [dict(row) for row in DEFAULT_COMPARISONS if row.get("variant_type") in declared | {None}]
+    if plan.config.values.get("variant_review") == "two_author_exploratory":
+        for comparison in comparisons:
+            comparison.pop("semantic", None)
+    return comparisons
 
 
 def _pilot_evidence(
@@ -298,7 +303,7 @@ def _pilot_evidence(
                    for row in verified.records)
         ):
             raise ValueError(f"Pilot is not eligible bilingual, image-disjoint development evidence: {path}")
-        if qwen_v1_bundle is not None and verification == "current_verifier" and (
+        if qwen_v1_bundle is not None and verification != "qwen_v1_archived_verifier" and (
             snapshot["study"]["configuration_sha256"] != V2_CONFIG_SHA256
             or snapshot["study"]["plan_sha256"] != PILOT_COHORT_SHA256
             or snapshot["study"]["inputs"] != {"manifest": PILOT_MANIFEST_SHA256}

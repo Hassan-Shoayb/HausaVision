@@ -1,0 +1,19 @@
+# Focused proposal. The runner requires a separate approval for the exact frozen inputs.
+schema_version = 1
+mode = "confirmatory"
+dataset_mode = "image_disjoint"
+manifest = "../data/confirmatory-focused/candidate_image_disjoint.jsonl"
+variants = "../data/confirmatory-focused/ledger.json"
+variant_types = ["orthographic", "hooked_letter", "paraphrase"]
+split = "test"
+models = ["qwen", "gemma", "internvl"]
+conditions = ["english_image", "hausa_image", "hausa_variant"]
+seed = 42
+batch_size = 1
+device = "cuda"
+dtype = "float16"
+
+[generation]
+max_new_tokens = 48
+do_sample = false
+thinking = false

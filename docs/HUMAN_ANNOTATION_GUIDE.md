@@ -1,14 +1,16 @@
 # HaVQA human annotation guide
 
+For the current reduced-v1 study, use the [two-author variant packets](REDUCED_VARIANT_WORKFLOW.md) and [blinded answer audit](INDEPENDENT_REVIEW_PACKETS.md#reduced-v1-two-author-audit). The workflow below preserves the development pilot and earlier study design.
+
 The development pilot prepares Hausa question variants on 12 distinct images from the image-disjoint candidate validation split. It supports a future HaVQA-Robust study and is for piloting the task design, instructions, and acceptance criteria. Keep this cohort out of any confirmatory test-variant export. Review model answers under the separate blinded workflow in notebook 10. [Research protocol](research-protocol.md)
 
 ## Roles and access
 
 | Role | Responsibility |
 | --- | --- |
-| Research coordinator | Freeze the plan, assign pseudonymous IDs, confirm consent and qualifications, retain unedited submissions, and distribute distinct packet stages. The coordinator may review items they did not draft or adjudicate, subject to eligibility. |
+| Research coordinator | Freeze the plan, assign pseudonymous IDs, confirm consent and qualifications, retain unedited submissions, and distribute distinct packet stages. Hassan Shaibu is a proposed coordinator and may serve as an independent reviewer on items he did not draft or adjudicate, subject to actual participation and eligibility. |
 | Drafter | Propose an original Hausa variant from the source question, answer, and image, or record an inapplicability reason. A drafter cannot review or adjudicate that candidate lineage. |
-| Two independent reviewers | Review each exact candidate revision separately. Confirm each reviewer's consent, relevant Hausa proficiency, and availability. The coordinator may fill one reviewer role if they meet these conditions and have no conflicting role on the item. |
+| Two independent reviewers | Review each exact candidate revision separately. Jibrin Abdullahi Dallatu is a proposed Hausa reviewer, subject to consent, relevant proficiency, capacity, and actual completion. The other reviewer must be a different eligible person and may be Hassan if the conditions above hold. |
 | Adjudicator | Resolve the two independent judgments, record the rationale, and approve or reject the exact revision. This must be a third evaluator who did not draft, review, or otherwise take a conflicting role in the lineage. |
 
 Confirm the actual division of labor before collecting data. If staffing provides only two people, the workflow can collect drafts or partial reviews. Approval requires all roles to be filled with independent participants. Log contributions for the manuscript after work is performed and confirmed. Keep the private link between names and pseudonymous IDs outside packets. Retain original response JSONs, immutable state snapshots, and access-controlled backups. Confirm the applicable license and sharing terms for HaVQA text and images before sending any files. [HaVQA release verification](dataset-verification.md)
@@ -23,7 +25,7 @@ Confirm the actual division of labor before collecting data. If staffing provide
 
 Use the exact source image and the supplied Hausa question and answer. Check that the source itself is answerable and that the answer fits. A source defect, insufficient imagery, plausible change in word identity, or an artificial spelling can make the item unsuitable. Use **Skip** and describe why. A casing, terminal-punctuation, or repeated-whitespace change alone does not meet the pilot definition. Copying the English source or duplicating a different candidate for the same QA is rejected at import. The hook check enforces a controlled spelling change, while a Hausa speaker must still determine meaning and acceptability. The pilot script never generates linguistic alternatives.
 
-Each reviewer answers four criteria across two stages. The meaning packet contains the original and candidate Hausa questions and the exact image. Compare referent, scope, presupposition, and naturalness without the source answer. The coordinator imports that response before they can export the answer packet. Mark whether the question is answerable from the image and whether the same Hausa reference is still correct. Mark a criterion **No** and explain uncertainty when you cannot establish it. Reviewers receive neither each other’s ratings nor model predictions. For adjudication only, the third evaluator sees both ratings and notes. Unanimous rejection of one criterion requires rejection or revision. A new revision has a new ID and needs two fresh independent ratings and adjudication.
+Each reviewer answers four criteria across two stages. The meaning packet contains the original and candidate Hausa questions and the exact image. Compare referent, scope, presupposition, and naturalness without the source answer. The coordinator imports that response before they can export the answer packet. Mark whether the question is answerable from the image and whether the same Hausa reference is still correct. Mark a criterion **No** and explain uncertainty when you cannot establish it. Routine **Yes** selections need no note. Reviewers receive neither each other’s ratings nor model predictions. For adjudication only, the third evaluator sees both ratings and notes and explicitly assesses every revision. Approval after two wholly positive reviews needs no separate rationale. Explain any reviewer concern or rejection. Unanimous rejection of one criterion requires rejection or revision. A new revision has a new ID and needs two fresh independent ratings and adjudication.
 
 ## Prepare the pilot locally
 
@@ -43,7 +45,7 @@ For genuine Hausa examples, use the first few cards in the validation packet as 
 
 ## Collect and import each stage
 
-Give the draft packet to the assigned drafter. Each completed or skipped item takes notes, and partially completed packets may be downloaded and imported as separate batches. Select `Machine-assisted` if software suggested, rewrote, or translated the draft. Describe the assistance in the private notes. Review and adjudication still come from separate qualified humans, and the exported ledger preserves the drafting origin. Store the downloaded JSON with a unique name in the private pilot folder before importing it. These examples use shell helpers to avoid repeating the manifest path.
+Give the draft packet to the assigned drafter. Explain skips, revisions, spelling conventions and machine assistance. A routine human-authored paraphrase may leave notes blank. Partially completed packets may be downloaded and imported as separate batches. The form marks a blank note as `[No explanatory note entered]` for compatibility with the existing importer. Select `Machine-assisted` if software suggested, rewrote or translated the draft, and describe the assistance in the private notes. Review and adjudication still come from separate qualified humans, and the exported ledger preserves the drafting origin. Store the downloaded JSON with a unique name in the private pilot folder before importing it. These examples use shell helpers to avoid repeating the manifest path. [Independent reviewer packets](INDEPENDENT_REVIEW_PACKETS.md)
 
 ```sh
 plan="$pilot_dir/pilot-plan.json"

@@ -58,6 +58,9 @@ function textBox(parent, caption, language) {
   parent.append(container);
   return box;
 }
+
+const optionalNote = "[No explanatory note entered]";
+
 function choose(parent, caption, choices) {
   const container = node("label", caption);
   const select = node("select");
@@ -93,14 +96,16 @@ const responses = packet.items.map(item => {
     const disposition = packet.stage === "draft" ? choose(card, "Disposition", [["drafted", "Draft"], ["skipped", "Skip"]]) : null;
     const question = textBox(card, "New Hausa question", "ha");
     const origin = choose(card, "Draft origin", [["human", "Human-authored"], ["machine_assisted", "Machine-assisted"]]);
-    const notes = textBox(card, "Describe the change or reason to skip");
+    const notes = textBox(card, "Notes (required for skips, revisions, orthographic conventions or machine assistance)");
     return () => {
       if (![disposition?.value, question.value.trim(), notes.value.trim(), origin.value].some(Boolean)) return null;
-      if (!notes.value.trim() || (disposition && !disposition.value) ||
+      const explanationNeeded = disposition?.value === "skipped" || packet.stage === "revise" ||
+        item.variant_type !== "paraphrase" || origin.value === "machine_assisted";
+      if ((explanationNeeded && !notes.value.trim()) || (disposition && !disposition.value) ||
           (disposition?.value === "skipped" ? Boolean(question.value.trim() || origin.value) : !(question.value.trim() && origin.value))) {
-        throw new Error(`Complete the notes and, for a draft, enter the question and its origin for ${item.key}.`);
+        throw new Error(`Complete the required fields for ${item.key}. Enter notes for an exception or spelling convention.`);
       }
-      const reply = {key: item.key, question: question.value.trim(), notes: notes.value.trim()};
+      const reply = {key: item.key, question: question.value.trim(), notes: notes.value.trim() || optionalNote};
       if (origin.value) reply.origin = origin.value;
       return disposition ? {...reply, status: disposition.value} : {...reply, candidate_sha256: item.candidate_sha256};
     };
@@ -111,20 +116,26 @@ const responses = packet.items.map(item => {
       card.append(node("h3", `Independent reviewer ${index + 1}`), node("pre", [...verdicts, review.notes].join("\n")));
     });
     const decision = choose(card, "Decision", [["true", "Approve"], ["false", "Reject"]]);
-    const rationale = textBox(card, "Adjudication rationale");
+    const unanimouslyPositive = item.reviews.every(review => Object.values(review.judgments).every(Boolean));
+    const rationale = textBox(card, "Rationale (required for a rejection or any reviewer concern)");
     return () => {
       if (!decision.value && !rationale.value.trim()) return null;
-      if (!decision.value || !rationale.value.trim()) throw new Error(`Complete the decision and rationale for ${item.key}.`);
-      return {key: item.key, candidate_sha256: item.candidate_sha256, approved: decision.value === "true", rationale: rationale.value.trim()};
+      if (!decision.value || (!(unanimouslyPositive && decision.value === "true") && !rationale.value.trim())) {
+        throw new Error(`Complete the decision and any required rationale for ${item.key}.`);
+      }
+      return {key: item.key, candidate_sha256: item.candidate_sha256, approved: decision.value === "true", rationale: rationale.value.trim() || optionalNote};
     };
   }
   const criteria = packet.stage === "review-meaning" ? ["same_meaning", "natural_for_variant_type"] : ["answerable", "same_answer"];
   const judgments = criteria.map(key => [key, choose(card, labels[key], [["true", "Yes"], ["false", "No"]])]);
-  const notes = textBox(card, "Judgment notes");
+  const notes = textBox(card, "Notes (required for No or uncertainty)");
   return () => {
     if (!notes.value.trim() && judgments.every(([, select]) => !select.value)) return null;
-    if (!notes.value.trim() || judgments.some(([, select]) => !select.value)) throw new Error(`Complete both judgments and notes for ${item.key}.`);
-    return {key: item.key, candidate_sha256: item.candidate_sha256, notes: notes.value.trim(),
+    if (judgments.some(([, select]) => !select.value) ||
+        (judgments.some(([, select]) => select.value === "false") && !notes.value.trim())) {
+      throw new Error(`Complete both judgments and explain any No or uncertainty for ${item.key}.`);
+    }
+    return {key: item.key, candidate_sha256: item.candidate_sha256, notes: notes.value.trim() || optionalNote,
       judgments: Object.fromEntries(judgments.map(([key, select]) => [key, select.value === "true"]))};
   };
 });

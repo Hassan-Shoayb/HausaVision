@@ -1,6 +1,6 @@
 # HausaVision candidate research protocol
 
-This is a proposed protocol for the principal researcher to review and freeze before final evaluation. It covers the English–Hausa performance gap, orthographic perturbations, and Hausa paraphrases. HaVQA-Robust is a proposed extension. Dataset acceptance, annotation, model validation, and experimental results are pending.
+This historical candidate protocol records the broader development design. The current proposal retains English–Hausa VQA, Hausa orthography and paraphrases, and a blinded lexical-versus-semantic audit. Use the [focused approval package](PROTOCOL_APPROVAL.md) for current scope, sample sizes, review and execution decisions. The sections below preserve the earlier planning record.
 
 ## Dataset and evaluation boundary
 

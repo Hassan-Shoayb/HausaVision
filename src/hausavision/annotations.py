@@ -259,9 +259,16 @@ def approved_variants(store: dict, manifest_rows: Iterable[dict]) -> list[dict]:
 
 def load_approved_variants(
     path: Path | str, manifest_rows: Iterable[dict], *, confirmatory_manifest_sha256: str | None = None,
+    review_protocol: str | None = None,
 ) -> list[dict]:
-    """Return only the latest independently reviewed and adjudicated variants."""
+    """Return variants under the explicitly chosen review protocol."""
     store = load_store(path)
+    if review_protocol == "two_author_exploratory":
+        from .two_author_variants import validate_ledger
+
+        return validate_ledger(store, manifest_rows, confirmatory_manifest_sha256)[0]
+    if review_protocol is not None:
+        raise ValueError("Unrecognized variant review protocol")
     if confirmatory_manifest_sha256 is not None:
         scope = store.get("scope") or {}
         if scope.get("purpose") != "selected_test_annotation" or scope.get("manifest_sha256") != confirmatory_manifest_sha256:

@@ -28,6 +28,7 @@ NOTEBOOKS = (
     "11_publication_figures",
     "12_end_to_end_pipeline",
     "13_gpu_bilingual_pilot",
+    "14_gpu_confirmatory_focused",
 )
 
 

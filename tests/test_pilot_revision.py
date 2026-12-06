@@ -63,3 +63,23 @@ def test_archived_verifier_checks_both_hashes_before_launch(tmp_path, monkeypatc
         pilot_revision.verify_qwen_v1(predictions, bundle, file_digest(seal))
     with pytest.raises(ValueError, match="Supply both"):
         list(pilot_revision.verify_pilot_inputs([predictions], bundle, None))
+
+
+def test_v2_archive_fallback_requires_the_original_development_plan(tmp_path, monkeypatch):
+    snapshot = {"model": "gemma", "configuration": {"mode": "development", "split": "validation"}, "study": {
+        "source_sha256": pilot_revision.V2_SOURCE_SHA256,
+        "configuration_sha256": pilot_revision.V2_CONFIG_SHA256,
+        "inputs": {"manifest": pilot_revision.PILOT_MANIFEST_SHA256},
+        "plan_sha256": pilot_revision.PILOT_COHORT_SHA256,
+    }}
+    assert pilot_revision.archived_v2_snapshot(snapshot)
+    assert not pilot_revision.archived_v2_snapshot(snapshot | {"approval": {"production": True}})
+    assert not pilot_revision.archived_v2_snapshot(snapshot | {"configuration": {"mode": "confirmatory", "split": "test"}})
+    snapshot["study"]["plan_sha256"] = "changed"
+
+    def unexpected_subprocess(*_, **__):
+        pytest.fail("An unapproved historical plan must not use the archived verifier")
+
+    monkeypatch.setattr(pilot_revision.subprocess, "run", unexpected_subprocess)
+    with pytest.raises(ValueError, match="exact original"):
+        pilot_revision.verify_pilot_v2_archive(tmp_path / "predictions.jsonl", "a" * 64, snapshot)

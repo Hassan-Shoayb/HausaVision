@@ -4,7 +4,7 @@ The [revised v2 pilot configuration](../configs/gpu-pilot-v2.toml) uses the same
 
 ## Hardware and checkpoint revisions
 
-Use one NVIDIA CUDA device at a time. A fresh Tesla T4 is a reasonable first attempt for unquantized FP16 E2B. Qwen v1 ran on a T4. Full E2B and InternVL feasibility still requires a GPU run. NVIDIA specifies 16 GB GDDR6 and mixed FP16/FP32 support for the T4. Google estimates 11.4 GB for E2B BF16 weight loading versus 17.9 GB for the historical E4B checkpoint. The estimates include loading overhead and exclude runtime software and context growth. Record actual free memory before loading and capture peak memory during generation. If a run fails, retain the archive or logs and use a distinct attempt for changes to hardware, backend, precision, image budget, or quantization. [Gemma memory estimates](https://gemma.ai/models/gemma-4/#gemma-4-inference-memory-requirements) · [NVIDIA T4 specifications](https://www.nvidia.com/en-us/data-center/tesla-t4/)
+Use one NVIDIA CUDA device at a time. All three 16-request development pilots ran on Tesla T4 with unquantized FP16. The largest recorded peak reserved allocation was about 14.1 GiB for InternVL. Longer sessions and larger eligible images can require more memory. NVIDIA specifies 16 GB GDDR6 and mixed FP16/FP32 support for the T4. Google estimates 11.4 GB for E2B BF16 weight loading versus 17.9 GB for the historical E4B checkpoint. The estimates include loading overhead and exclude runtime software and context growth. Record actual free memory before loading and capture peak memory during generation. If a run fails, retain the archive or logs and use a distinct attempt for changes to hardware, backend, precision, image budget, or quantization. [Gemma memory estimates](https://gemma.ai/models/gemma-4/#gemma-4-inference-memory-requirements) · [NVIDIA T4 specifications](https://www.nvidia.com/en-us/data-center/tesla-t4/)
 
 | Key | Model ID and pinned revision | Requirements |
 | --- | --- | --- |
@@ -113,47 +113,97 @@ For a Qwen-only handoff check, supply just its journal and use a separate privat
 
 ## Final execution after author approval
 
-Use a persistent Linux POSIX work volume. The runner uses exclusive file publication, locks and fsync. A notebook VM can disappear after disconnection. For hosted pilots, keep the live run on the local POSIX scratch disk and copy the entire model directory to private persistent storage at a closed checkpoint or at completion. A hard VM reset can destroy anything that has only been written to scratch. Restore the exact prior directory and software environment before resuming. For long confirmatory runs, prefer a durable POSIX volume with sufficient capacity and use a managed notebook only when that storage and restart behavior are verified. Never mount a public dataset as the destination for blind keys, run logs or copied HaVQA content.
+Use [Notebook 14](../notebooks/14_gpu_confirmatory_focused.ipynb) with the [reduced-v1 configuration](../configs/confirmatory-reduced.toml). The approved run has 602 E01, 602 E02, 18 E05, and 18 E06 requests per model. The robustness comparisons and answer audit are exploratory. The runner uses its `confirmatory` mode as an approval and sealing safeguard. The coordinator keeps the production bundle and CPU verification record in the private local `artifacts/confirmatory-transfer/` directory. [Author checklist](PROTOCOL_APPROVAL.md#1-sign-the-cohort-before-opening-examples)
 
-1. Complete the remaining Notebook 13 pilots and retain the explicitly verified Qwen carry-forward if selected. Verify every pilot archive. Keep each seal checksum independently in the research record, with actual hardware, extraction checks, failures, and usable answers in English and Hausa.
-2. Complete the exposure and author decision records from [PROTOCOL_APPROVAL](PROTOCOL_APPROVAL.md). Close the robustness review and export its final private ledger if RQ2/RQ3 are included. Change the final configuration's draft auto dtype to the explicit pilot-tested dtype for each model. Match pilot-tested quantization. If the hardware changes, check feasibility separately and record it before final inference.
-3. Plan and retain exact item, condition, language, prompt and model settings without opening model weights. The command below uses bilingual-only as the example. Choose the agreed configuration and a new private approval path.
-4. Use the same source checkout and locked CPU dependencies to approve the study and verify outputs. Run each large model in its own interpreter or fresh GPU session, one model at a time. Each model has its own run directory. Resume by repeating the exact run invocation. Terminal errors remain visible and are not retried by overwriting records. If a run is scientifically invalid, archive it and obtain approval for the documented rerun policy.
-5. After closing all selected run archives, use verify with independently recorded seal digests. Keep final analysis separate from pilots. Supply finalized blinded judgments where approved. Use a new directory for every derived output.
+### Build the private input archive
+
+Wait for both authors’ exposure declarations, approval of the exact eligible cohort and assignments, and the cross-author variant ledger. Use the existing verified preparation for `data/exploratory-reduced/candidate_image_disjoint.jsonl`, sibling `provenance.json`, and matching images. Keep the original preparation separately. The locked variant ledger is `data/exploratory-reduced/ledger.json`. Archive each decision and the original draft and review returns separately from the GPU bundle. The earlier pilot verification requires the original v1 and v2 transfer archives.
+
+After the ledger closes, generate the exact unsigned inference record from the repository root.
 
 ```sh
-FINAL=configs/confirmatory-bilingual.toml
+umask 077
 BASE=.venv/bin/python
-OUT=runs/confirmatory
-APPROVAL=runs/approved/confirmatory-approval.json
-"$BASE" -m hausavision plan "$FINAL" --items runs/approved/private-cohort.json
-"$BASE" -m hausavision approve "$FINAL" \
-  --researcher "$RESEARCHER_ID" --protocol-revision "$PROTOCOL_REVISION" \
-  --decision-record "$AUTHOR_DECISION_RECORD" \
-  --analysis-plan configs/analysis-plan.toml --output "$APPROVAL" \
-  --pilot-run "$QWEN_PILOT_PREDICTIONS" \
-  --qwen-v1-bundle "$QWEN_V1_BUNDLE" --qwen-v1-seal-sha256 "$QWEN_SEAL_SHA256" \
-  --pilot-run "$GEMMA_PILOT_PREDICTIONS" \
-  --pilot-run "$INTERNVL_PILOT_PREDICTIONS"
+COHORT_DECISION=runs/approved/reduced-cohort-decision.json
+SAMPLE_DIR=runs/approved/reduced-sample
+ANNOTATION_DECISION=runs/approved/reduced-annotation-decision.json
+AUTHOR_DECISION_RECORD=runs/approved/reduced-inference-decision.json
+APPROVAL=runs/approved/reduced-approval.json
+BUNDLE=artifacts/confirmatory-transfer/reduced-input.tar.gz
 
-for MODEL in qwen gemma internvl; do
-  P=".venv-pilot-$MODEL/bin/python"
-  "$P" -m hausavision run "$FINAL" --model "$MODEL" --approval "$APPROVAL" --output "$OUT" || break
-  "$BASE" -m hausavision verify "$OUT/$MODEL/predictions.jsonl" || break
-done
+"$BASE" tools/focused_study.py inference-draft \
+  --cohort-decision "$COHORT_DECISION" --sample-dir "$SAMPLE_DIR" \
+  --annotation-decision "$ANNOTATION_DECISION" \
+  --output runs/approved/reduced-inference-decision.UNSIGNED.json
 ```
 
-Set each `*_PILOT_PREDICTIONS` variable to the matching verified local journal. Use `--calibration-record` on approval if the approved analysis plan enables hypothesis testing. The CPU verifier does not load model weights. Its completion result distinguishes an archive with usable predictions from a sealed all-error or all-empty archive. One seal digest protects the archived manifest, execution data, journal, and event log as a unit. Hashes verify consistency. An independently maintained research log and controlled storage support custody and authenticity.
+Both authors review the realized counts and hashes. Save an approved copy at `AUTHOR_DECISION_RECORD`. Each author enters their own `date` and `approval_reference` and sets their own flag after approval. Set the top-level `approved_for_inference` only after both author records are complete.
 
 ```sh
-.venv/bin/python -m hausavision verify runs/confirmatory/qwen/predictions.jsonl \
-  --seal-sha256 "$QWEN_SEAL_SHA256"
-
-.venv/bin/python -m hausavision analyze \
-  runs/confirmatory/qwen/predictions.jsonl \
-  runs/confirmatory/gemma/predictions.jsonl \
-  runs/confirmatory/internvl/predictions.jsonl \
-  --confirmatory --output artifacts/confirmatory-analysis
+"$BASE" tools/focused_study.py approve \
+  --cohort-decision "$COHORT_DECISION" --sample-dir "$SAMPLE_DIR" \
+  --annotation-decision "$ANNOTATION_DECISION" --decision "$AUTHOR_DECISION_RECORD" \
+  --output "$APPROVAL"
+APPROVAL_SHA256=$(shasum -a 256 "$APPROVAL" | awk '{print $1}')
+printf 'Machine approval SHA-256 %s\n' "$APPROVAL_SHA256"
+"$BASE" tools/confirmatory_transfer.py build --approval "$APPROVAL" \
+  --approval-sha256 "$APPROVAL_SHA256" --output "$BUNDLE"
+shasum -a 256 "$BUNDLE"
 ```
 
-Repeat seal verification for Gemma and InternVL. For RQ3 supply the finalized `--pair-ratings` file from the matching verified review bundle. For answer correctness and language judgments supply `--ratings`. Notebook 10 exports packet and private-key files. Keep the key with the coordinator. Notebook 09 is the statistical interface, and Notebook 11 or the `figures` command exports reviewable charts and LaTeX tables. Add `--example-ids` and the exact `--dataset-manifest` to generate a private qualitative reference file from a previously selected list of verified prediction IDs. It records references to the approved dataset images. Check rights before including any example in a public artifact. [Human annotation guide](HUMAN_ANNOTATION_GUIDE.md)
+Record the printed approval and archive SHA-256 hashes, the plan hash, and the four counts per model in a private log. The machine approval verifies the three sealed development runs. Qwen v1 and the v2 pilots replay with the exact source in their original checksum-pinned transfer bundles, preserving the source and seal of each run. The transfer contains the exact approved inputs, including the consolidated variant ledger, frozen code, requirements and machine approval. Keep original review exports, blinded answer-review routing keys and signed declarations local. If a robustness family has no valid item, return to the authors for a revised execution decision.
+
+### Run one model per GPU session
+
+1. Open Notebook 14 in a private NVIDIA CUDA runtime using Python 3.11 or 3.12. Upload the same private archive for each run. For a Colab upload, use `BUNDLE_PATH = "/content/reduced-input.tar.gz"` when the file is at that location. On Kaggle set the actual path of the archive in your authorized private input. Leave `ATTEMPT = "reduced-01"` for the first run. Set `MODEL = "qwen"`, `"gemma"`, or `"internvl"` for the selected checkpoint, and enter `BUNDLE_SHA256` and `APPROVAL_SHA256` from your log. Use a fresh runtime for the next model.
+2. Run the setup cell. In section 1 set `VERIFY_APPROVED_INPUTS = True` and run it. In section 2 enable `INSTALL_ENVIRONMENT = True` for a new environment, then run it. The notebook installs Torch 2.6.0 and torchvision 0.21.0 for CUDA 12.4 with the pinned model dependencies. Inspect reported GPU memory and package versions. InternVL reached about 14.1 GiB reserved on the development T4. Prefer an available higher-memory GPU if the T4 has little headroom. Keep FP16 and the pinned settings.
+3. Run section 3. Compare `plan_sha256` and counts with the log and require the model-specific CUDA FP16 probe to pass. In section 4 set `RUN_APPROVED_MODEL = True` and run it. Set `RUNS_PATH` to an authorized writable persistent POSIX volume if one is available. The default scratch location is ephemeral. If interrupted, preserve the entire existing model directory and resume with the exact same model, attempt, archive and runtime. Preserve failure records and obtain author approval for a changed attempt.
+4. Run section 5 on completion. Record the run ID and completion seal SHA-256 in the private log. In section 6 export the verified archive and receipt, record the transport hash, and download both files before ending the runtime. Repeat from step 1 for the other checkpoints. The run log can contain terminal errors even when every slot is sealed.
+
+### Resume an interrupted Colab run
+
+With the default Colab paths, each model journal lives under `/content/hausavision-reduced-runs/reduced-01/<model>/`. If the runtime still has that directory, rerun section 4 with the same model, attempt, bundle, and execution environment. The runner checks the existing journal and processes only missing planned keys. A terminal inference error remains a recorded outcome.
+
+For recovery across runtime resets, pause the run and wait for the runner to exit. Archive that entire model directory and download it to private storage. This example uses Qwen and the default paths. Use a new backup filename for each snapshot.
+
+```sh
+!test ! -e /content/qwen-reduced-01-resume-01.tar.gz && tar -C /content/hausavision-reduced-runs/reduced-01 -czf /content/qwen-reduced-01-resume-01.tar.gz qwen
+```
+
+In a fresh runtime, stage the same approved bundle and recreate the same model environment in sections 1–3. Upload your own backup and restore it into the empty attempt location before section 4.
+
+```sh
+!mkdir -p /content/hausavision-reduced-runs/reduced-01
+!test ! -e /content/hausavision-reduced-runs/reduced-01/qwen && tar -C /content/hausavision-reduced-runs/reduced-01 -xzf /content/qwen-reduced-01-resume-01.tar.gz
+```
+
+Replace `qwen` with `gemma` or `internvl` in the directory and backup filenames for those runs. If Colab deletes the VM, recovery starts from the last backup you saved. [Colab runtime lifetime](https://research.google.com/colaboratory/faq.html)
+
+### Return the sealed outputs and prepare the analysis
+
+The default Colab export directory is `/content/hausavision-reduced-runs/exports/`. For example, Qwen writes `hausavision-qwen-reduced-01.tar.gz` and `hausavision-qwen-reduced-01.tar.gz.receipt.json`. Save both files unchanged under the local private `artifacts/confirmatory-returns/reduced-01/`. Use the independent hashes printed by Notebook 14, with one pair of hashes per model. Run the importer from the exact source used to prepare the bundle.
+
+```sh
+BASE=.venv/bin/python
+APPROVAL=runs/approved/reduced-approval.json
+# Set APPROVAL_SHA256 from the frozen private transfer verification record.
+MODEL=qwen
+ARCHIVE="artifacts/confirmatory-returns/reduced-01/hausavision-$MODEL-reduced-01.tar.gz"
+RECEIPT="$ARCHIVE.receipt.json"
+# Set RECORDED_ARCHIVE_SHA256 and RECORDED_SEAL_SHA256 from this model's private run log.
+"$BASE" tools/confirmatory_transfer.py import-run \
+  --archive "$ARCHIVE" --receipt "$RECEIPT" \
+  --archive-sha256 "$RECORDED_ARCHIVE_SHA256" --seal-sha256 "$RECORDED_SEAL_SHA256" \
+  --approval "$APPROVAL" --approval-sha256 "$APPROVAL_SHA256" \
+  --model "$MODEL" --output runs/returned-exploratory/reduced-01
+```
+
+The importer checks the independent anchors and exact approved study, verifies the five sealed files, and writes once. After all three returns are verified, export the two blinded answer packets for the frozen 20-image sample. Keep the two first-pass records and the consensus and uncertainty dispositions. Run the frozen analysis and figures on the independently verified journals. This execution path uses lexical paired robustness estimates and a separate blinded semantic audit of baseline answers. [Independent review procedure](INDEPENDENT_REVIEW_PACKETS.md)
+
+```sh
+"$BASE" -m hausavision figures \
+  "$QWEN_FINAL_PREDICTIONS" "$GEMMA_FINAL_PREDICTIONS" "$INTERNVL_FINAL_PREDICTIONS" \
+  --confirmatory --output artifacts/reduced-v1-analysis/lexical
+```
+
+The lexical output includes `analysis.json`, condition and paired tables, and publication figures. Describe E05 and E06 as exploratory. The internal `--confirmatory` flag enforces custody and frozen statistics.

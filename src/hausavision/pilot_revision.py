@@ -1,4 +1,4 @@
-"""Verify Qwen v1 with its original source and reconcile it with the v2 pilot."""
+"""Verify frozen development pilots using their original sources."""
 
 from hashlib import sha256
 from io import BytesIO
@@ -18,6 +18,9 @@ V1_CONFIG_SHA256 = "b42e765059b10eaeade5b3995e89f64c563609a77123994997180050c8bf
 V1_SOURCE_SHA256 = "fdd72d40b97abc982f14f3597189c8869b33c32ee8e2865933e0a6a7325c76fc"
 V2_CONFIG = "gpu-pilot-v2.toml"
 V2_CONFIG_SHA256 = "4fc1e9a6e77499bccf67775769c1d1935cfdd370a655fd1010ae124df7227ff7"
+V2_SOURCE_SHA256 = "181dbd5ca662a35dbf405d92fdb5846dd76b9a7fe68bdca1253ac32e5b936ab0"
+V2_BUNDLE_SHA256 = "a3a87dd174513f9cde14e024f4fae42e6b20fd800034213bdb1bdbdb435cc74a"
+V2_BUNDLE = Path("artifacts/gpu-pilot-transfer/hausavision-gpu-pilot-input-v2.tar.gz")
 V2_MANIFEST = "../data/pilot-validation/candidate_image_disjoint.jsonl"
 PILOT_MANIFEST_SHA256 = "adc42d3dc1153c1cb34dd3625146e072377821c1756a195f078c35ac20b72a5e"
 PILOT_COHORT_SHA256 = "0ef64ac8c7b09f095173df79bd8d3fdd398818567d5b2282e1f7f53d5cbe7838"
@@ -48,24 +51,25 @@ def check_pilot_config(config: RunConfig, manifest: Path) -> None:
         raise ValueError("Pilot v2 requires the exact eight-example validation-only manifest from the v2 bundle")
 
 
-def verify_qwen_v1(predictions: Path, bundle: Path, seal_sha256: str | None) -> VerifiedRun:
-    """Use a checksum-pinned copy of the original verifier, with an explicit original seal."""
+def _verify_archived_run(
+    predictions: Path, bundle: Path, seal_sha256: str | None, *, label: str, version: str, bundle_sha256: str,
+) -> VerifiedRun:
     if not isinstance(seal_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", seal_sha256):
-        raise ValueError("Provide the original Qwen v1 seal SHA-256")
+        raise ValueError(f"Provide the original {label} seal SHA-256")
     if file_digest(predictions.with_name("complete.json")) != seal_sha256:
-        raise ValueError("Qwen v1 completion seal does not match the supplied SHA-256")
+        raise ValueError(f"{label} completion seal does not match the supplied SHA-256")
     content = bundle.read_bytes()
-    if sha256(content).hexdigest() != V1_BUNDLE_SHA256:
-        raise ValueError("Qwen v1 requires the original v1 transfer bundle with its pinned SHA-256")
+    if sha256(content).hexdigest() != bundle_sha256:
+        raise ValueError(f"{label} requires the original {version} transfer bundle with its pinned SHA-256")
     prefix = PurePosixPath("HausaVision/src/hausavision")
-    with TemporaryDirectory(prefix="hausavision-v1-verifier-") as temporary:
+    with TemporaryDirectory(prefix=f"hausavision-{version}-verifier-") as temporary:
         source = Path(temporary) / "src"
         with tarfile.open(fileobj=BytesIO(content), mode="r:gz") as archive:
             for member in archive.getmembers():
                 path = PurePosixPath(member.name)
                 if path.is_relative_to(prefix) and path.suffix == ".py":
                     if not member.isfile() or ".." in path.parts:
-                        raise ValueError("Unexpected v1 verifier source member")
+                        raise ValueError(f"Unexpected {version} verifier source member")
                     target = source / "hausavision" / path.relative_to(prefix)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with archive.extractfile(member) as upstream, target.open("xb") as output:
@@ -75,8 +79,14 @@ def verify_qwen_v1(predictions: Path, bundle: Path, seal_sha256: str | None) -> 
             check=False, capture_output=True, text=True, encoding="utf-8",
         )
     if result.returncode:
-        raise ValueError(f"Archived Qwen v1 verification failed: {result.stderr.strip()}")
-    verified = VerifiedRun(**json.loads(result.stdout))
+        raise ValueError(f"Archived {label} verification failed: {result.stderr.strip()}")
+    return VerifiedRun(**json.loads(result.stdout))
+
+
+def verify_qwen_v1(predictions: Path, bundle: Path, seal_sha256: str | None) -> VerifiedRun:
+    """Use a checksum-pinned copy of the original verifier, with an explicit original seal."""
+    verified = _verify_archived_run(predictions, bundle, seal_sha256, label="Qwen v1", version="v1",
+                                    bundle_sha256=V1_BUNDLE_SHA256)
     snapshot = verified.manifest["snapshot"]
     study = snapshot["study"]
     from .models import SPECS
@@ -95,7 +105,35 @@ def verify_qwen_v1(predictions: Path, bundle: Path, seal_sha256: str | None) -> 
     return verified
 
 
+def archived_v2_snapshot(snapshot: dict) -> bool:
+    """Recognize the original validation-only study before using archival source."""
+    configuration, study = snapshot["configuration"], snapshot["study"]
+    return (
+        snapshot["model"] in ("qwen", "gemma", "internvl")
+        and snapshot.get("approval") is None
+        and configuration["mode"] == "development" and configuration["split"] == "validation"
+        and study["source_sha256"] == V2_SOURCE_SHA256 and study["configuration_sha256"] == V2_CONFIG_SHA256
+        and study["inputs"] == {"manifest": PILOT_MANIFEST_SHA256} and study["plan_sha256"] == PILOT_COHORT_SHA256
+    )
+
+
+def verify_pilot_v2_archive(predictions: Path, seal_sha256: str, snapshot: dict) -> VerifiedRun:
+    """Replay only the original pinned pilot, without accepting changed extractor code."""
+    if not archived_v2_snapshot(snapshot):
+        raise ValueError("Historical replay requires the exact original validation-only v2 pilot")
+    bundle = Path(__file__).resolve().parents[2] / V2_BUNDLE
+    if not bundle.is_file():
+        raise ValueError(f"Archived v2 verification requires the retained original transfer bundle at {bundle}")
+    verified = _verify_archived_run(predictions, bundle, seal_sha256, label="development v2", version="v2",
+                                    bundle_sha256=V2_BUNDLE_SHA256)
+    if verified.manifest["snapshot"] != snapshot:
+        raise ValueError("Archived validation run changed during verification")
+    return verified
+
+
 def verify_pilot_inputs(paths: list[Path], v1_bundle: Path | None, v1_seal_sha256: str | None):
+    from .experiment import _source_digest
+
     if (v1_bundle is None) != (v1_seal_sha256 is None):
         raise ValueError("Supply both the original Qwen v1 transfer bundle and its seal")
     legacy_path = None
@@ -108,7 +146,10 @@ def verify_pilot_inputs(paths: list[Path], v1_bundle: Path | None, v1_seal_sha25
         if path == legacy_path:
             yield path, verify_qwen_v1(path, v1_bundle, v1_seal_sha256), "qwen_v1_archived_verifier"
         else:
-            yield path, verify_run(path), "current_verifier"
+            run = verify_run(path)
+            snapshot = run.manifest["snapshot"]
+            archived = archived_v2_snapshot(snapshot) and snapshot["study"]["source_sha256"] != _source_digest()
+            yield path, run, "v2_archived_verifier" if archived else "current_verifier"
 
 
 def compare_pilots(
@@ -142,8 +183,12 @@ def compare_pilots(
                 or original_study["checkpoints"]["qwen"] != study["checkpoints"]["qwen"]
             ):
                 raise ValueError("The archived Qwen checkpoint or execution protocol differs from pilot v2")
-        elif original_study != study:
-            raise ValueError("New pilot journals must match the exact v2 study")
+        else:
+            matching_study = study
+            if verification == "v2_archived_verifier":
+                matching_study = study | {"source_sha256": V2_SOURCE_SHA256}
+            if original_study != matching_study:
+                raise ValueError("Pilot journals must match the exact v2 study")
         actual = {(row["condition"], row["sample_id"]): row for row in run.records}
         if (
             actual.keys() != planned.keys()

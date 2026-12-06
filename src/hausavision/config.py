@@ -90,7 +90,7 @@ def read_config(path: str | Path) -> RunConfig:
         "dtype": "auto",
         "generation": {},
     }
-    optional = {"manifest", "variants", "translation", "limit", "quantization", "variant_types", "model_runtime", "model_generation"}
+    optional = {"manifest", "variants", "translation", "limit", "quantization", "variant_types", "variant_review", "model_runtime", "model_generation"}
     extra = raw.keys() - defaults.keys() - optional
     if extra:
         raise ValueError(f"Unknown experiment options {sorted(extra)}")
@@ -122,6 +122,9 @@ def read_config(path: str | Path) -> RunConfig:
             raise ValueError(f"{key} must contain entries from {sorted(allowed)}")
         if len(set(items)) != len(items):
             raise ValueError(f"Duplicate {key} entries")
+    if "variant_review" in values and (values["variant_review"] != "two_author_exploratory"
+            or values["mode"] != "confirmatory" or "hausa_variant" not in values["conditions"]):
+        raise ValueError("The two-author variant review is restricted to an explicitly approved held-out variant plan")
     if "variant_types" in values:
         from .annotations import VARIANT_TYPES
 

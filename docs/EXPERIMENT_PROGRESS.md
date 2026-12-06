@@ -1,34 +1,34 @@
 # HausaVision experiment progress
 
-**5 December 2026 · Development GPU execution in progress.** The Qwen3.5-4B development archive contains all 16 planned responses across eight validation images and passed technical verification. Gemma 4 E2B replaces E4B after the researcher-reported memory limit. E2B and InternVL still await their GPU pilots. Formal approval, validated test variants, and adjudicated answer judgments remain pending. [Development amendment](PROTOCOL_AMENDMENT_GEMMA_E2B.md)
+**6 December 2026 · All three development GPU pilots verified locally.** Qwen3.5-4B v1, Gemma 4 E2B v2, and InternVL3.5-4B v2 each returned all 16 planned responses on the same eight validation images. InternVL's run ID and seal match its downloaded receipt. A separate Colab capture has not been supplied. Formal approval, validated evaluation variants, and adjudicated answer judgments remain pending. [Development readiness](DEVELOPMENT_PILOT_READINESS.md) · [Development amendment](PROTOCOL_AMENDMENT_GEMMA_E2B.md)
+
+**6 December 2026 · Development answer review analyzed.** An AI-assisted, researcher-confirmed, unblinded export matched all 48 sealed predictions. All semantic selectors and 46 of 48 language-compliance selectors were filled. Two language selections remain blank despite accompanying notes. The verified export, item-level analysis and figures are stored in the private, Git-ignored research directories. The recorded observations support reviewer calibration. Independent human evaluation remains pending. [Proposed rubric and approval gates](DEVELOPMENT_REVIEW_NEXT_STEPS.md)
+
+**6 December 2026 · Reduced study cohort and variant ledger frozen.** Both authors approved the 602-QA, 253-image cohort and the deterministic draws. The 20 documented development images had zero exact test overlaps. Additional exposure is unknown. The separate 20-image bilingual audit is frozen. Cross-validation accepted 18 orthographic and 18 paraphrase variants on the same 18 images. Four draft-stage exclusions remain unchanged, with reasons undocumented and no replacements. The frozen schedule is 3,720 requests across the three models. [Approval and actions](PROTOCOL_APPROVAL.md) · [GPU notebook](../notebooks/14_gpu_confirmatory_focused.ipynb)
+
+**6 December 2026 · Qwen production return verified.** All 1,240 planned slots are sealed. The verifier found zero inference errors, zero empty raw or extracted responses, and three length-truncated responses in the original-Hausa baseline. The archive, independently recorded seal, transfer bundle, checkpoint and approved plan reconcile. Gemma is next. Performance reporting awaits the remaining runs and required blinded evaluation.
 
 ## Model and condition completion matrix
 
-The pilot uses eight matched candidate-validation QA items on eight images per model, with one English and one Hausa image prompt for each item. Candidate final baseline counts are 602 per condition and model and may change after author exposure review. Variant counts are unknown until independent annotation and a frozen cohort. Counts of predictions below refer to genuine pretrained-checkpoint records.
+The pilot uses eight matched candidate-validation QA items on eight images per model, with one English and one Hausa image prompt for each item. The frozen baseline has 602 QA per condition and model, and the frozen variant ledger contributes 18 slots per variant condition and model. Counts of predictions below refer to genuine pretrained-checkpoint records.
 
 | Model | Condition | Planned slots | Genuine records | Status | Evidence |
 | --- | --- | ---: | ---: | --- | --- |
 | Qwen3.5-4B | Pilot English with image | 8 | 8 | Pilot-verified | Private returned archive and extraction replay |
 | Qwen3.5-4B | Pilot Hausa with image | 8 | 8 | Pilot-verified | Private returned archive and extraction replay |
-| Gemma 4 E2B | Pilot English with image | 8 | 0 | Pilot-ready | Versioned Notebook 13 plan |
-| Gemma 4 E2B | Pilot Hausa with image | 8 | 0 | Pilot-ready | Versioned Notebook 13 plan |
-| InternVL3.5-4B | Pilot English with image | 8 | 0 | Pilot-ready | Notebook 13 plan |
-| InternVL3.5-4B | Pilot Hausa with image | 8 | 0 | Pilot-ready | Notebook 13 plan |
-| Qwen3.5-4B | E01 English with image | 602 candidate | 0 | Awaiting pilots and protocol approval | Bilingual candidate plan |
-| Qwen3.5-4B | E02 Hausa with image | 602 candidate | 0 | Awaiting pilots and protocol approval | Bilingual candidate plan |
-| Gemma 4 E2B | E01 English with image | 602 candidate | 0 | Awaiting pilots and protocol approval | Bilingual candidate plan |
-| Gemma 4 E2B | E02 Hausa with image | 602 candidate | 0 | Awaiting pilots and protocol approval | Bilingual candidate plan |
-| InternVL3.5-4B | E01 English with image | 602 candidate | 0 | Awaiting pilots and protocol approval | Bilingual candidate plan |
-| InternVL3.5-4B | E02 Hausa with image | 602 candidate | 0 | Awaiting pilots and protocol approval | Bilingual candidate plan |
-| Qwen3.5-4B | E05 orthographic variants | Unknown | 0 | Awaiting human annotation and protocol approval | Confirmatory variant ledger missing |
-| Qwen3.5-4B | E06 paraphrases | Unknown | 0 | Awaiting human annotation and protocol approval | Confirmatory variant ledger missing |
-| Gemma 4 E2B | E05 orthographic variants | Unknown | 0 | Awaiting human annotation and protocol approval | Confirmatory variant ledger missing |
-| Gemma 4 E2B | E06 paraphrases | Unknown | 0 | Awaiting human annotation and protocol approval | Confirmatory variant ledger missing |
-| InternVL3.5-4B | E05 orthographic variants | Unknown | 0 | Awaiting human annotation and protocol approval | Confirmatory variant ledger missing |
-| InternVL3.5-4B | E06 paraphrases | Unknown | 0 | Awaiting human annotation and protocol approval | Confirmatory variant ledger missing |
-| All three | Optional language and modality diagnostics | Scope to be agreed | 0 | Implemented where configured; exploratory | Registry, not in pilot or approval |
+| Gemma 4 E2B | Pilot English with image | 8 | 8 | Pilot-verified | Private v2 archive, independently recorded seal and extraction replay |
+| Gemma 4 E2B | Pilot Hausa with image | 8 | 8 | Pilot-verified | Private v2 archive, independently recorded seal and extraction replay |
+| InternVL3.5-4B | Pilot English with image | 8 | 8 | Pilot-verified locally | Private v2 archive, matching receipt and extraction replay |
+| InternVL3.5-4B | Pilot Hausa with image | 8 | 8 | Pilot-verified locally | Private v2 archive, matching receipt and extraction replay |
+| Qwen3.5-4B | E01 English with image | 602 | 602 | Sealed and verified | Private approved return |
+| Qwen3.5-4B | E02 Hausa with image | 602 | 602 | Sealed and verified | Private approved return |
+| Qwen3.5-4B | E05 exploratory orthographic variants | 18 | 18 | Sealed and verified | Private approved return |
+| Qwen3.5-4B | E06 exploratory paraphrases | 18 | 18 | Sealed and verified | Private approved return |
+| Gemma 4 E2B | E01 / E02 / E05 / E06 | 602 / 602 / 18 / 18 | 0 | Approved, next to run | Frozen plan and private transfer |
+| InternVL3.5-4B | E01 / E02 / E05 / E06 | 602 / 602 / 18 / 18 | 0 | Approved, run pending | Frozen plan and private transfer |
+| All three | Exploratory E01/E02 semantic and language audit | Up to 120 answer tasks across 20 images | 0 | Awaiting sealed runs and separate blinded judgments | Audit cohort and judgments pending |
 
-[Revised GPU pilot config](../configs/gpu-pilot-v2.toml) · [Original GPU pilot config](../configs/gpu-pilot.toml) · [Notebook 13](../notebooks/13_gpu_bilingual_pilot.ipynb) · [Bilingual draft](../configs/confirmatory-bilingual.toml) · [Robustness draft](../configs/confirmatory.toml) · [Original readiness evidence](../artifacts/verification/research_evidence_inventory.json)
+[Revised GPU pilot config](../configs/gpu-pilot-v2.toml) · [Original GPU pilot config](../configs/gpu-pilot.toml) · [Notebook 13](../notebooks/13_gpu_bilingual_pilot.ipynb) · [Reduced execution configuration](../configs/confirmatory-reduced.toml) · [Original readiness evidence](../artifacts/verification/research_evidence_inventory.json)
 
 ## What unlocks each remaining status
 
@@ -36,12 +36,12 @@ The pilot uses eight matched candidate-validation QA items on eight images per m
 | --- | --- | --- |
 | Implemented | Real adapters, runnable preflight, raw replay, verification, private review and test coverage | Yes. [Remediation report](REMEDIATION_REPORT.md) |
 | Pilot-ready | Plan-only CPU execution, 16 slots per model, official pins, isolated GPU instructions | Yes. Local host lacks CUDA. [GPU guide](GPU_EXECUTION_GUIDE.md) |
-| Pilot-verified | Sealed full-checkpoint validation archive, exact plan and extraction replay, usable answers in both languages, and recorded GPU/precision | Qwen v1 passed on Tesla T4 with FP16. All 16 outputs were usable. Gemma E2B and InternVL are pending. |
-| Development answer review | Qualified review of image-grounded meaning, requested language, and potential reference or translation issues | Qwen review priorities are documented privately. Independent human judgments are pending. |
-| Awaiting human annotation | Private validation workbench plus empty pending tasks | 24 pending draft assignments across 12 real validation images, zero submissions or approvals. [Annotation guide](HUMAN_ANNOTATION_GUIDE.md) |
-| Awaiting protocol approval | Author exposure and scientific decisions, actual development receipts and manuscript endpoint scope | Draft provided, no author approval. [Protocol approval](PROTOCOL_APPROVAL.md) |
-| Confirmatory-ready | Successful pilot receipts, vetted holdout and decision record, scoped approved variant ledger where applicable, explicit tested dtype and signed-off analysis plan | No |
-| Confirmatory-completed | Verified complete run logs for every selected model with terminal status per planned condition and an independently captured seal | No |
+| Pilot-verified | Sealed full-checkpoint validation archive, exact plan and extraction replay, usable answers in both languages, and recorded GPU/precision | Qwen v1, Gemma E2B v2, and InternVL v2 completed on Tesla T4 with unquantized FP16. Each had 16 usable outputs. |
+| Development answer review | Image-grounded semantic and language observations to calibrate the reviewer rubric | Verified AI-assisted, researcher-confirmed, unblinded export with 48 semantic and 46 compliance selections. The analysis preserved the two missing selections and the original scores. Independent human judgments are pending. [Calibration and approval gates](DEVELOPMENT_REVIEW_NEXT_STEPS.md) |
+| Cross-author validation complete | Authorized sampled assignments and four judgments on every eligible draft | The original review exports record 142 choices. Hassan supplied the two missing choices for one paraphrase in a separately archived reply. All 144 judgments are verified, with zero disputes. The draft exclusions and original exports are preserved. [Variant workflow](REDUCED_VARIANT_WORKFLOW.md) |
+| Cohort approved | Both private exposure declarations and exact cohort authorization | Declared sources, identity checks, approval provenance and sampling hashes archived. [Protocol approval](PROTOCOL_APPROVAL.md) |
+| Authorized inference ready | Successful pilot receipts, eligible cohort, closed variant ledger and both authors' exact inference approval | Complete. The author approvals and transfer verification are retained privately. The production bundle passed fresh staging and exact-plan replay on CPU. |
+| Inference completed | Verified terminal records for every approved condition and independently captured completion seals | Qwen verified, with Gemma and InternVL pending |
 | Scientifically verified | Replayed extraction and matching raw outputs, approved paired denominators and reviewed judgments, reproducible tables and evidence-limited claims | No |
 
-The Qwen archive, original seal and original scores stay in the private returned-pilot directory. A CPU comparison revalidated the v1 archive against the revised cohort, accepted all 16 Qwen records as a carry-forward, and marked E2B and InternVL as pending. Superseded Gemma E4B has no locally supplied raw memory error record. The confirmatory counts above remain zero. Confirmatory findings still need an approved protocol, final runs, human review, and statistical analysis. [Carry-forward procedure](GPU_EXECUTION_GUIDE.md#carry-forward-the-sealed-qwen-v1-pilot)
+The three-model comparison reconciled all 48 records with the same development cohort. Qwen v1 and the Gemma and InternVL v2 seals were replayed with their original checksum-pinned sources. The comparison, telemetry and private reviews remain Git-ignored. The superseded Gemma E4B has no locally supplied raw memory error record. The reduced study reports the two coauthors’ separate blinded first passes and documented consensus, with limited precision for both exploratory components. [Carry-forward procedure](GPU_EXECUTION_GUIDE.md#carry-forward-the-sealed-qwen-v1-pilot)
