@@ -8,6 +8,8 @@
 
 **7 December 2026 · All three production returns verified and frozen.** Each model completed all 1,240 scheduled requests, for 3,720 total. All archives match the independently recorded hashes and approved transfer, checkpoint and plan. The verifier found zero inference errors or empty responses and six baseline truncations at the 48-token limit. The approved 20-image audit produced two private first-pass packets with 120 tasks per author. Performance reporting awaits the two blinded exports and any required consensus.
 
+**8 December 2026 · Author review and final analysis completed.** The two authors submitted 240 review records, approved the exact 22-card consensus export, and separately authorized final analysis. All 3,720 production records replayed from sealed evidence. The primary human audit applies the authors’ documented Task 4 treatment while retaining the submitted label for sensitivity analysis. Paired lexical analysis, human-audit results, tables and figures are verified and stored in the private manuscript preparation package under `artifacts/reduced-v1-analysis/manuscript-preparation/`. The robustness and semantic audit findings remain exploratory. [Approved protocol](PROTOCOL_APPROVAL.md)
+
 ## Model and condition completion matrix
 
 The pilot uses eight matched candidate-validation QA items on eight images per model, with one English and one Hausa image prompt for each item. The frozen baseline has 602 QA per condition and model, and the frozen variant ledger contributes 18 slots per variant condition and model. Counts of predictions below refer to genuine pretrained-checkpoint records.
@@ -26,7 +28,7 @@ The pilot uses eight matched candidate-validation QA items on eight images per m
 | Qwen3.5-4B | E06 exploratory paraphrases | 18 | 18 | Sealed and verified | Private approved return |
 | Gemma 4 E2B | E01 / E02 / E05 / E06 | 602 / 602 / 18 / 18 | 602 / 602 / 18 / 18 | Sealed and verified | Private approved return |
 | InternVL3.5-4B | E01 / E02 / E05 / E06 | 602 / 602 / 18 / 18 | 602 / 602 / 18 / 18 | Sealed and verified | Private approved return |
-| All three | Exploratory E01/E02 semantic and language audit | 120 answer tasks across 20 images per author | 120 eligible routed tasks | Separate blinded first passes pending | Frozen audit cohort and private offline packets |
+| All three | Exploratory E01/E02 semantic and language audit | 120 answer tasks across 20 images per author | 120 eligible routed tasks | First passes, signed consensus and primary analysis complete | Private review, release and analysis records |
 
 [Revised GPU pilot config](../configs/gpu-pilot-v2.toml) · [Original GPU pilot config](../configs/gpu-pilot.toml) · [Notebook 13](../notebooks/13_gpu_bilingual_pilot.ipynb) · [Reduced execution configuration](../configs/confirmatory-reduced.toml) · [Original readiness evidence](../artifacts/verification/research_evidence_inventory.json)
 
@@ -42,6 +44,6 @@ The pilot uses eight matched candidate-validation QA items on eight images per m
 | Cohort approved | Both private exposure declarations and exact cohort authorization | Declared sources, identity checks, approval provenance and sampling hashes archived. [Protocol approval](PROTOCOL_APPROVAL.md) |
 | Authorized inference ready | Successful pilot receipts, eligible cohort, closed variant ledger and both authors' exact inference approval | Complete. The author approvals and transfer verification are retained privately. The production bundle passed fresh staging and exact-plan replay on CPU. |
 | Inference completed | Verified terminal records for every approved condition and independently captured completion seals | Qwen, Gemma and InternVL all verified, with 3,720 exact approved requests and extraction replay |
-| Scientifically verified | Replayed extraction and matching raw outputs, approved paired denominators and reviewed judgments, reproducible tables and evidence-limited claims | First-pass judgments and any required consensus are pending. The approved analysis is prepared and its results remain blinded. |
+| Scientifically verified | Replayed extraction and matching raw outputs, approved paired denominators and reviewed judgments, reproducible tables and evidence-limited claims | Signed two-author consensus and author-approved analysis completed. The verified tables and figures are available in the private manuscript preparation package. |
 
 The three-model comparison reconciled all 48 records with the same development cohort. Qwen v1 and the Gemma and InternVL v2 seals were replayed with their original checksum-pinned sources. The comparison, telemetry and private reviews remain Git-ignored. The superseded Gemma E4B has no locally supplied raw memory error record. The reduced study reports the two coauthors’ separate blinded first passes and documented consensus, with limited precision for both exploratory components. [Carry-forward procedure](GPU_EXECUTION_GUIDE.md#carry-forward-the-sealed-qwen-v1-pilot)
