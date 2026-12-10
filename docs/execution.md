@@ -1,5 +1,7 @@
 # Execution and reproducibility
 
+The released reduced-v1 study and its public aggregate verifier are documented alongside the preprint. The local workflows below also cover historical development pilots and optional controls. Use the released protocol and runtime record for the exact experiment reported in the paper. [Publication release](https://github.com/Hassan-Shoayb/HausaVision-Manuscript/releases/tag/v1.0.0) · [Published reproducibility instructions](https://github.com/Hassan-Shoayb/HausaVision-Manuscript/blob/v1.0.0/reproducibility/README.md)
+
 ## Local and hosted environments
 
 The base environment from `uv.lock` is sufficient for the dataset, annotations, statistics, figures and tests. Qwen and Gemma E2B use Transformers 5.13.0. InternVL uses Transformers 4.52.1 and the pinned publisher chat code. Use isolated environments for the checkpoints. Record resolved PyTorch/torchvision, CUDA and other dependency versions for each production environment. Use Notebook 13 with the v2 private bundle for the revised bilingual validation pilots. [GPU guide](GPU_EXECUTION_GUIDE.md)
@@ -45,7 +47,7 @@ batch_size = 1
 max_soft_tokens = 280
 ```
 
-Qwen supports `max_pixels` and InternVL supports `max_tiles` in their matching model generation tables. Install `requirements/cuda-quantization.txt` into the selected CUDA environment before a quantized smoke run. Precision or visual-token changes can affect comparative inference and require an explicit run configuration. Full weights, quantization and the 16 GB target still need GPU validation. Intel macOS has a separate compatibility limit. The InternVL fixture required NumPy 1.x and explicit `PYTORCH_ENABLE_MPS_FALLBACK=1` for a vision operator missing from the tested PyTorch MPS backend. The fallback participates in provenance and changes performance interpretation. [Model verification](model-verification.md)
+Qwen supports `max_pixels` and InternVL supports `max_tiles` in their matching model generation tables. Install `requirements/cuda-quantization.txt` into the selected CUDA environment before a quantized smoke run. Precision or visual-token changes can affect comparative inference and require an explicit run configuration. The released production configuration ran each full checkpoint in unquantized FP16 on Tesla T4. Alternative quantization and hardware settings require their own validation. Intel macOS has a separate compatibility limit. The InternVL fixture required NumPy 1.x and explicit `PYTORCH_ENABLE_MPS_FALLBACK=1` for a vision operator missing from the tested PyTorch MPS backend. The fallback participates in provenance and changes performance interpretation. [Model verification](model-verification.md)
 
 The development controls use the same Hausa QA and reference with no image or a seeded mismatch from the same split. The prediction log records the original and presented image identities. A performance drop under these manipulations establishes sensitivity to the tested image input. For a translation-pivot experiment, add `translation_pivot` and `hausa_question_english_answer` to the model's conditions and set `translation` to a JSONL artifact. Each row needs the integer `qa_id`, exact `source_question_ha`, actual `question_en`, `source_kind="machine_translation"`, translation `source_id`, and `source_revision`. The direct Hausa-to-English-answer condition holds output language fixed. An English-image baseline is the gold English reference condition.
 
@@ -61,7 +63,7 @@ Prediction logs can contain source questions and answers. Reviewer mapping files
 
 ## Manuscript and tables
 
-Run the figures command with all approved sealed model journals and relevant finalized review records. It writes `condition_scores.tex`, `paired_analysis.tex`, and an artifact manifest in a new export directory. Before including tables in the manuscript, verify the output checksums, check that all expected models and contrasts are covered, and review ratings and denominators. Copy those reviewed tables to `paper/build/` for the LaTeX scaffold. Keep its results pending until genuine evidence is ready. The build requires a local TeX distribution and uses a pinned ACL style.
+Run the figures command with all approved sealed model journals and relevant finalized review records. It writes `condition_scores.tex`, `paired_analysis.tex`, and an artifact manifest in a new export directory. Before including tables in the manuscript, verify the output checksums, check that all expected models and contrasts are covered, and review ratings and denominators. For the historical LaTeX scaffold, copy reviewed tables to `paper/build/`. Its build requires a local TeX distribution and uses a pinned ACL style. The authoritative manuscript and its separate build instructions are in the publication repository.
 
 ```sh
 uv run --locked hausavision figures \

@@ -1,5 +1,7 @@
 # HausaVision experiment progress
 
+**10 December 2026 · Author-approved preprint released.** The official manuscript repository hosts the verified aggregate results, figures, tables, and reproducibility package. The entries below record what was complete at each earlier milestone. [Publication release v1.0.0](https://github.com/Hassan-Shoayb/HausaVision-Manuscript/releases/tag/v1.0.0) · [Verified results](https://github.com/Hassan-Shoayb/HausaVision-Manuscript/blob/v1.0.0/results/RESULTS_BRIEF.md)
+
 **6 December 2026 · All three development GPU pilots verified locally.** Qwen3.5-4B v1, Gemma 4 E2B v2, and InternVL3.5-4B v2 each returned all 16 planned responses on the same eight validation images. InternVL's run ID and seal match its downloaded receipt. A separate Colab capture has not been supplied. Formal approval, validated evaluation variants, and adjudicated answer judgments remain pending. [Development readiness](DEVELOPMENT_PILOT_READINESS.md) · [Development amendment](PROTOCOL_AMENDMENT_GEMMA_E2B.md)
 
 **6 December 2026 · Development answer review analyzed.** An AI-assisted, researcher-confirmed, unblinded export matched all 48 sealed predictions. All semantic selectors and 46 of 48 language-compliance selectors were filled. Two language selections remain blank despite accompanying notes. The verified export, item-level analysis and figures are stored in the private, Git-ignored research directories. The recorded observations support reviewer calibration. Independent human evaluation remains pending. [Proposed rubric and approval gates](DEVELOPMENT_REVIEW_NEXT_STEPS.md)
@@ -32,14 +34,14 @@ The pilot uses eight matched candidate-validation QA items on eight images per m
 
 [Revised GPU pilot config](../configs/gpu-pilot-v2.toml) · [Original GPU pilot config](../configs/gpu-pilot.toml) · [Notebook 13](../notebooks/13_gpu_bilingual_pilot.ipynb) · [Reduced execution configuration](../configs/confirmatory-reduced.toml) · [Original readiness evidence](../artifacts/verification/research_evidence_inventory.json)
 
-## What unlocks each remaining status
+## Evidence for each research milestone
 
 | Status | Required evidence | Observed |
 | --- | --- | --- |
 | Implemented | Real adapters, runnable preflight, raw replay, verification, private review and test coverage | Yes. [Remediation report](REMEDIATION_REPORT.md) |
 | Pilot-ready | Plan-only CPU execution, 16 slots per model, official pins, isolated GPU instructions | Yes. Local host lacks CUDA. [GPU guide](GPU_EXECUTION_GUIDE.md) |
 | Pilot-verified | Sealed full-checkpoint validation archive, exact plan and extraction replay, usable answers in both languages, and recorded GPU/precision | Qwen v1, Gemma E2B v2, and InternVL v2 completed on Tesla T4 with unquantized FP16. Each had 16 usable outputs. |
-| Development answer review | Image-grounded semantic and language observations to calibrate the reviewer rubric | Verified AI-assisted, researcher-confirmed, unblinded export with 48 semantic and 46 compliance selections. The analysis preserved the two missing selections and the original scores. Independent human judgments are pending. [Calibration and approval gates](DEVELOPMENT_REVIEW_NEXT_STEPS.md) |
+| Development answer review | Image-grounded semantic and language observations to calibrate the reviewer rubric | Verified AI-assisted, researcher-confirmed, unblinded export with 48 semantic and 46 compliance selections. The analysis preserved the two missing selections and the original scores. This calibration preceded the separate blinded author audit. [Calibration and approval gates](DEVELOPMENT_REVIEW_NEXT_STEPS.md) |
 | Cross-author validation complete | Authorized sampled assignments and four judgments on every eligible draft | The original review exports record 142 choices. Hassan supplied the two missing choices for one paraphrase in a separately archived reply. All 144 judgments are verified, with zero disputes. The draft exclusions and original exports are preserved. [Variant workflow](REDUCED_VARIANT_WORKFLOW.md) |
 | Cohort approved | Both private exposure declarations and exact cohort authorization | Declared sources, identity checks, approval provenance and sampling hashes archived. [Protocol approval](PROTOCOL_APPROVAL.md) |
 | Authorized inference ready | Successful pilot receipts, eligible cohort, closed variant ledger and both authors' exact inference approval | Complete. The author approvals and transfer verification are retained privately. The production bundle passed fresh staging and exact-plan replay on CPU. |
